@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" width="600" height="800">
+  <defs>
+    <radialGradient id="inkbg" cx="50%" cy="40%" r="70%">
+      <stop offset="0%" stop-color="#26221c"/>
+      <stop offset="60%" stop-color="#12100d"/>
+      <stop offset="100%" stop-color="#070605"/>
+    </radialGradient>
+  </defs>
+  <rect width="600" height="800" fill="url(#inkbg)"/>
+  <circle cx="300" cy="295" r="135" fill="#b82936" opacity="0.88"/>
+  <circle cx="300" cy="295" r="150" fill="none" stroke="#e5c07b" stroke-width="2" stroke-dasharray="14 8" opacity="0.6"/>
+  <path d="M150 435 Q300 280 465 155" fill="none" stroke="#f5efe0" stroke-width="10" stroke-linecap="round"/>
+  <path d="M150 435 Q300 280 465 155" fill="none" stroke="#d4a03a" stroke-width="3" stroke-linecap="round"/>
+  <rect x="278" y="340" width="44" height="10" rx="2" fill="#d4a03a" transform="rotate(-38 300 345)"/>
+  <rect x="32" y="32" width="536" height="736" rx="18" fill="none" stroke="#d4a03a" stroke-opacity="0.45" stroke-width="2"/>
+  <text x="300" y="608" text-anchor="middle" fill="#f5efe0" font-family="Georgia, serif" font-size="46" font-weight="700" letter-spacing="7">VAGABOND</text>
+  <text x="300" y="654" text-anchor="middle" fill="#e5c07b" font-family="monospace" font-size="18" letter-spacing="4">HISTORICAL ACTION • MANGA • 1998</text>
+  <text x="300" y="722" text-anchor="middle" fill="#b3a792" font-family="sans-serif" font-size="14" letter-spacing="2">FLIPPLAY COLLECTIBLE DECK</text>
+</svg>

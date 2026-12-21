@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" width="600" height="800">
+  <defs>
+    <radialGradient id="hades" cx="50%" cy="38%" r="68%">
+      <stop offset="0%" stop-color="#5c1124"/>
+      <stop offset="55%" stop-color="#1c0913"/>
+      <stop offset="100%" stop-color="#07050a"/>
+    </radialGradient>
+    <linearGradient id="flame" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffd166"/>
+      <stop offset="50%" stop-color="#ef476f"/>
+      <stop offset="100%" stop-color="#9b1b30"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="800" fill="url(#hades)"/>
+  <polygon points="300,130 430,260 300,455 170,260" fill="none" stroke="#ffd166" stroke-width="3" opacity="0.75"/>
+  <polygon points="300,175 385,260 300,400 215,260" fill="url(#flame)" opacity="0.92"/>
+  <circle cx="300" cy="272" r="34" fill="#14070e" stroke="#ffd166" stroke-width="3"/>
+  <path d="M180 465 L300 420 L420 465" fill="none" stroke="#ef476f" stroke-width="4"/>
+  <rect x="32" y="32" width="536" height="736" rx="18" fill="none" stroke="#ef476f" stroke-opacity="0.5" stroke-width="2"/>
+  <text x="300" y="592" text-anchor="middle" fill="#ffd166" font-family="Georgia, serif" font-size="44" font-weight="700" letter-spacing="6">HADES II</text>
+  <text x="300" y="634" text-anchor="middle" fill="#ff8fa3" font-family="Georgia, serif" font-size="22" font-weight="700" letter-spacing="4">UNDERWORLD CHRONICLES</text>
+  <text x="300" y="680" text-anchor="middle" fill="#ef476f" font-family="monospace" font-size="18" letter-spacing="4">ROGUELIKE • GAME • 2025</text>
+  <text x="300" y="726" text-anchor="middle" fill="#b8a5ad" font-family="sans-serif" font-size="14" letter-spacing="2">FLIPPLAY COLLECTIBLE DECK</text>
+</svg>

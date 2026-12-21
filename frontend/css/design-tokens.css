@@ -1,0 +1,190 @@
+/* ==========================================================================
+   FLIPPLAY DESIGN TOKENS — Midnight Screening & Litho Print Archive
+   3-Layer Architecture: Primitive -> Semantic -> Component
+   Typography: Bricolage Grotesque (Display) + Public Sans (UI & Body)
+   ========================================================================== */
+
+:root {
+  /* --- LAYER 1: PRIMITIVES --- */
+  --prussian-950: #0b131e;
+  --prussian-900: #111d2c;
+  --prussian-850: #172638;
+  --prussian-800: #1f3249;
+  --prussian-700: #2d4460;
+  --prussian-400: #8fa4bd;
+  --prussian-200: #c8d5e3;
+
+  --litho-50: #edf1f5;
+  --litho-100: #e3e9f0;
+  --litho-200: #d1dbe6;
+  --litho-white: #ffffff;
+  --litho-900: #0d1928;
+  --litho-700: #304258;
+  --litho-600: #4c6078;
+
+  --amber-400: #f0ba4f;
+  --amber-500: #e5a52d;
+  --amber-600: #c78916;
+  --amber-700: #9f6a09;
+  --amber-soft: rgba(229, 165, 45, 0.14);
+
+  --cobalt-600: #164273;
+  --cobalt-700: #103259;
+  --cobalt-soft: rgba(22, 66, 115, 0.11);
+
+  --cyanotype-400: #4db6ac;
+  --cyanotype-600: #1f7e76;
+  --cyanotype-soft: rgba(77, 182, 172, 0.14);
+
+  --crimson-500: #d9534f;
+  --crimson-600: #b83a36;
+  --crimson-soft: rgba(217, 83, 79, 0.14);
+
+  /* Legacy alias primitives kept for backward compatibility */
+  --paper-50: #f4f7fa;
+  --ink-200: var(--prussian-200);
+
+  /* Typography */
+  --font-display: 'Bricolage Grotesque', 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-sans: 'Public Sans', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  /* Spacing Scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-20: 80px;
+
+  /* Deliberate Radii Hierarchy: sharp posters & controls, soft dialogs */
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --radius-full: 9999px;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 150ms;
+  --duration-base: 260ms;
+  --duration-slow: 460ms;
+
+  /* Layout */
+  --container-max: 1280px;
+  --nav-height: 68px;
+  --bottom-nav-height: 64px;
+  --input-height: 44px;
+
+  /* --- LAYER 2: SEMANTIC TOKENS (Dark Default: Midnight Screening) --- */
+  --bg-canvas: var(--prussian-950);
+  --bg-surface: var(--prussian-900);
+  --bg-elevated: var(--prussian-850);
+  --bg-hover: var(--prussian-800);
+  --bg-scrim: rgba(11, 19, 30, 0.88);
+  --bg-hero-fade: linear-gradient(
+    96deg,
+    rgba(11, 19, 30, 0.97) 0%,
+    rgba(11, 19, 30, 0.86) 48%,
+    rgba(11, 19, 30, 0.56) 100%
+  );
+  --bg-hero-bottom: linear-gradient(
+    180deg,
+    rgba(11, 19, 30, 0.15) 0%,
+    rgba(11, 19, 30, 0.4) 55%,
+    rgba(11, 19, 30, 1) 100%
+  );
+  --bg-poster-scrim: linear-gradient(
+    180deg,
+    rgba(11, 19, 30, 0) 32%,
+    rgba(11, 19, 30, 0.68) 68%,
+    rgba(11, 19, 30, 0.97) 100%
+  );
+
+  --text-primary: #f1f5f9;
+  --text-secondary: var(--prussian-200);
+  --text-muted: var(--prussian-400);
+  --text-on-accent: var(--prussian-950);
+
+  --border-subtle: rgba(200, 213, 227, 0.1);
+  --border-default: rgba(200, 213, 227, 0.18);
+  --border-strong: rgba(229, 165, 45, 0.52);
+
+  --accent-primary: var(--amber-500);
+  --accent-primary-hover: var(--amber-400);
+  --accent-primary-soft: var(--amber-soft);
+
+  --accent-secondary: var(--cyanotype-400);
+  --accent-secondary-soft: var(--cyanotype-soft);
+
+  --rating-color: var(--amber-400);
+  --rating-soft: var(--amber-soft);
+
+  --status-success: var(--cyanotype-400);
+  --status-success-soft: var(--cyanotype-soft);
+  --status-warning: var(--amber-400);
+  --status-warning-soft: var(--amber-soft);
+  --status-danger: var(--crimson-500);
+  --status-danger-soft: var(--crimson-soft);
+
+  --shadow-poster: 0 14px 32px rgba(4, 9, 16, 0.52);
+  --shadow-deck: 0 28px 58px rgba(3, 8, 15, 0.72);
+  --shadow-dialog: 0 28px 72px rgba(3, 8, 15, 0.76);
+
+  /* --- LAYER 3: COMPONENT TOKENS --- */
+  --input-bg: var(--bg-surface);
+  --input-border: var(--border-default);
+  --card-bg: var(--bg-surface);
+}
+
+[data-theme="light"] {
+  --bg-canvas: var(--litho-50);
+  --bg-surface: var(--litho-white);
+  --bg-elevated: var(--litho-100);
+  --bg-hover: var(--litho-200);
+  --bg-scrim: rgba(237, 241, 245, 0.92);
+  --bg-hero-fade: linear-gradient(
+    96deg,
+    rgba(237, 241, 245, 0.98) 0%,
+    rgba(237, 241, 245, 0.9) 50%,
+    rgba(237, 241, 245, 0.62) 100%
+  );
+  --bg-hero-bottom: linear-gradient(
+    180deg,
+    rgba(237, 241, 245, 0.1) 0%,
+    rgba(237, 241, 245, 0.45) 60%,
+    rgba(237, 241, 245, 1) 100%
+  );
+  --bg-poster-scrim: linear-gradient(
+    180deg,
+    rgba(11, 19, 30, 0) 48%,
+    rgba(11, 19, 30, 0.9) 100%
+  );
+
+  --text-primary: var(--litho-900);
+  --text-secondary: var(--litho-700);
+  --text-muted: var(--litho-600);
+  --text-on-accent: #f8fafc;
+
+  --border-subtle: rgba(13, 25, 40, 0.09);
+  --border-default: rgba(13, 25, 40, 0.16);
+  --border-strong: rgba(22, 66, 115, 0.42);
+
+  --accent-primary: var(--cobalt-600);
+  --accent-primary-hover: var(--cobalt-700);
+  --accent-primary-soft: var(--cobalt-soft);
+
+  --accent-secondary: var(--cyanotype-600);
+  --rating-color: var(--amber-700);
+  --status-success: var(--cyanotype-600);
+  --status-danger: var(--crimson-600);
+
+  --shadow-poster: 0 12px 28px rgba(13, 25, 40, 0.12);
+  --shadow-deck: 0 24px 48px rgba(13, 25, 40, 0.2);
+  --shadow-dialog: 0 24px 56px rgba(13, 25, 40, 0.18);
+  --input-bg: var(--litho-white);
+}

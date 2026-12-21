@@ -1,0 +1,387 @@
+﻿<!doctype html>
+<html lang="id" class="scroll-smooth">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description"
+        content="FlipPlay menyatukan anime, drama, manga, dan light novel dalam satu aplikasi web." />
+    <meta name="flipplay-api-base" content="" />
+    <title>FlipPlay | Tonton dan baca dalam satu tempat</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,900&family=Figtree:wght@400;500;700&display=swap"
+        rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style type="text/tailwindcss">
+        @theme {
+            --color-ink-950: #14080f;
+            --color-ink-900: #1f0d18;
+            --color-ink-800: #2e1423;
+            --color-brand-400: #ff6a9f;
+            --color-brand-500: #ff2e7e;
+            --color-brand-600: #d91a64;
+            --color-gold-400: #f3b94d;
+            --color-teal-400: #2cc4bd;
+            --font-display: "Fraunces", Georgia, serif;
+            --font-sans: "Figtree", ui-sans-serif, system-ui, sans-serif;
+        }
+        @layer base {
+            :focus-visible {
+                outline: 2px solid var(--color-gold-400);
+                outline-offset: 3px;
+            }
+        }
+    </style>
+    <link rel="stylesheet" href="main.css?v=20261019-3" />
+</head>
+
+<body class="home-page">
+    <div class="site-shell">
+        <header class="site-header">
+            <div class="utility-bar">
+                <span>FLIPPLAY ORIGINALS</span>
+                <span>ANIME <i></i> DRAMA <i></i> STORIES</span>
+                <a href="vibe-grid.html">JELAJAHI THE VIBE GRID <b>↗</b></a>
+            </div>
+            <nav class="main-nav" aria-label="Navigasi utama">
+                <a class="brand-mark" href="index.html" aria-label="FlipPlay beranda">Flip<span>Play</span></a>
+                <ul class="desktop-links">
+                    <li><a href="#katalog">Katalog</a></li>
+                    <li><a href="vibe-grid.html">The Vibe Grid</a></li>
+                    <li><a href="#kontak">Kontak</a></li>
+                </ul>
+                <a class="nav-cta" href="#kontak">Gabung komunitas <span>↗</span></a>
+                <a class="nav-simulation" href="index.php">Simulasi OOP <span>↗</span></a>
+                <button id="navToggle" class="nav-toggle" type="button" aria-expanded="false"
+                    aria-controls="mobileMenu" aria-label="Buka menu navigasi">Menu</button>
+                <ul id="mobileMenu" class="mobile-menu hidden">
+                    <li><a href="#katalog">Katalog</a></li>
+                    <li><a href="vibe-grid.html">The Vibe Grid</a></li>
+                    <li><a href="#kontak">Kontak</a></li>
+                    <li><a href="index.php">Simulasi OOP</a></li>
+                </ul>
+            </nav>
+        </header>
+
+        <main>
+            <section id="beranda" class="hero-banner">
+                <div class="hero-mist"></div>
+                <div class="hero-content">
+                    <p class="eyebrow"><span></span> Cerita untuk setiap dunia</p>
+                    <h1>Flip<span>Play</span></h1>
+                    <p class="hero-subtitle">TONTON CERITANYA.<br />LANJUTKAN PETUALANGANNYA.</p>
+                    <p class="hero-copy">Anime, drama, dan bacaan favoritmu bertemu dalam satu semesta hiburan.</p>
+                    <div class="hero-actions">
+                        <a class="gold-button" href="vibe-grid.html">Jelajahi anime <span>↗</span></a>
+                        <a class="text-link" href="#katalog">Temukan dunia FlipPlay <span>↓</span></a>
+                    </div>
+                </div>
+                <div class="hero-art" aria-label="Ilustrasi kartu cerita FlipPlay">
+                    <div class="orbit orbit-one"></div>
+                    <div class="orbit orbit-two"></div>
+                    <div class="story-card story-card-back">
+                        <img class="card-image" src="https://i.pinimg.com/1200x/62/f6/30/62f630e624bb4b2690f73c08a8b76d5b.jpg"
+                            alt="" loading="lazy" decoding="async" />
+                        <span>03</span><b>THE<br />UNKNOWN</b><i>✦</i>
+                    </div>
+                    <div class="story-card story-card-mid">
+                        <img class="card-image" src="https://i.pinimg.com/736x/7f/b2/4f/7fb24f0cbb227cfc6767ab94c5b556ca.jpg"
+                            alt="" loading="lazy" decoding="async" />
+                        <span>02</span><b>ANOTHER<br />WORLD</b><i>◈</i>
+                    </div>
+                    <div class="story-card story-card-front">
+                        <img class="card-image" src="https://i.pinimg.com/736x/7c/ee/ee/7ceeee10f2dc9cd3051433b482625fb1.jpg"
+                            alt="" decoding="async" />
+                        <span class="card-label">FLIPPLAY FEATURE</span>
+                        <i class="card-emblem">✦</i>
+                        <b>YOUR NEXT<br />FAVORITE<br />STORY</b>
+                        <span class="card-foot">TONTON · BACA · JELAJAHI</span>
+                    </div>
+                    <span class="art-spark spark-one">✦</span>
+                    <span class="art-spark spark-two">✧</span>
+                    <span class="art-spark spark-three">✦</span>
+                </div>
+                <div class="hero-scroll"><span></span> SCROLL UNTUK MENJELAJAHI</div>
+            </section>
+
+            <nav class="section-nav" aria-label="Navigasi bagian">
+                <a href="#katalog">Beranda</a><span>✦</span>
+                <a href="#tentang">Tentang FlipPlay</a><span>✦</span>
+                <a href="#fitur">Fitur</a><span>✦</span>
+                <a href="#kontak">Komunitas</a>
+            </nav>
+
+            <section id="tentang" class="story-section">
+                <div class="story-art card-gallery" aria-hidden="true">
+                    <div class="gallery-card gallery-card-one">
+                        <img class="card-image" src="https://i.pinimg.com/736x/7c/ee/ee/7ceeee10f2dc9cd3051433b482625fb1.jpg"
+                            alt="" loading="lazy" decoding="async" />
+                        <span>ANIME</span><b>THE<br />HERO'S<br />JOURNEY</b><i>✧</i>
+                    </div>
+                    <div class="gallery-card gallery-card-two">
+                        <img class="card-image" src="https://i.pinimg.com/736x/7f/b2/4f/7fb24f0cbb227cfc6767ab94c5b556ca.jpg"
+                            alt="" loading="lazy" decoding="async" />
+                        <span>MANGA</span><b>INK &<br />IMAGINATION</b><i>✦</i>
+                    </div>
+                    <div class="gallery-card gallery-card-three">
+                        <img class="card-image" src="https://i.pinimg.com/736x/3d/4b/c3/3d4bc39656e71b0626207c83ee8fa0d8.jpg"
+                            alt="" loading="lazy" decoding="async" />
+                        <span>DRAMA</span><b>AFTER<br />THE RAIN</b><i>❋</i>
+                    </div>
+                    <div class="gallery-glow"></div>
+                </div>
+                <div class="story-copy">
+                    <p class="eyebrow"><span></span> Satu tempat, banyak cerita</p>
+                    <h2>Apa itu<br /><em>FlipPlay?</em></h2>
+                    <p>FlipPlay adalah ruang untuk menikmati cerita dalam berbagai bentuk. Temukan anime baru, ikuti drama yang berkesan, lalu lanjutkan kisah melalui manga dan light novel.</p>
+                    <p class="story-note">Dari layar ke halaman berikutnya—semua petualanganmu dimulai di sini.</p>
+                    <a class="round-link" href="#katalog"><span>↗</span> KENALI DUNIA FLIPPLAY</a>
+                </div>
+            </section>
+
+            <section id="katalog" class="catalog-section">
+                <div class="section-heading">
+                    <p class="eyebrow"><span></span> Empat cara menikmati cerita</p>
+                    <h2>Pilih duniamu.<br /><em>Mulai petualanganmu.</em></h2>
+                </div>
+                <div class="catalog-grid">
+                    <a class="catalog-card catalog-anime" href="vibe-grid.html">
+                        <img class="card-image" src="https://i.pinimg.com/736x/7c/ee/ee/7ceeee10f2dc9cd3051433b482625fb1.jpg"
+                            alt="" loading="lazy" decoding="async" />
+                        <span class="catalog-number">01 / TONTON</span><span class="catalog-icon">✦</span>
+                        <h3>Anime</h3><p>Temukan seri baru dan cerita yang ingin kamu ikuti sampai akhir.</p><b>JELAJAHI ANIME ↗</b>
+                    </a>
+                    <article class="catalog-card catalog-drama">
+                        <img class="card-image" src="https://i.pinimg.com/736x/3d/4b/c3/3d4bc39656e71b0626207c83ee8fa0d8.jpg"
+                            alt="" loading="lazy" decoding="async" />
+                        <span class="catalog-number">02 / IKUTI</span><span class="catalog-icon">◈</span>
+                        <h3>Drama</h3><p>Masuk ke kisah penuh emosi, kejutan, dan karakter tak terlupakan.</p><b>SEGERA HADIR</b>
+                    </article>
+                    <article class="catalog-card catalog-manga">
+                        <img class="card-image" src="https://i.pinimg.com/736x/7f/b2/4f/7fb24f0cbb227cfc6767ab94c5b556ca.jpg"
+                            alt="" loading="lazy" decoding="async" />
+                        <span class="catalog-number">03 / BACA</span><span class="catalog-icon">❋</span>
+                        <h3>Manga</h3><p>Buka halaman berikutnya dan ikuti petualangan panel demi panel.</p><b>SEGERA HADIR</b>
+                    </article>
+                    <article class="catalog-card catalog-novel">
+                        <img class="card-image" src="https://i.pinimg.com/1200x/62/f6/30/62f630e624bb4b2690f73c08a8b76d5b.jpg"
+                            alt="" loading="lazy" decoding="async" />
+                        <span class="catalog-number">04 / BAYANGKAN</span><span class="catalog-icon">✧</span>
+                        <h3>Light novel</h3><p>Jelajahi cerita lebih dalam lewat dunia yang dibangun kata demi kata.</p><b>SEGERA HADIR</b>
+                    </article>
+                </div>
+                <div class="creator-content-section">
+                    <div class="creator-content-heading">
+                        <p class="eyebrow"><span></span> Cerita pilihan creator</p>
+                        <h3>Terbaru dari <em>FlipPlay</em></h3>
+                        <p id="creatorContentStatus" class="creator-content-status" role="status" aria-live="polite">
+                            Memuat konten...
+                        </p>
+                    </div>
+                    <div id="creatorContentGrid" class="catalog-grid" aria-live="polite"></div>
+                </div>
+            </section>
+
+            <section id="fitur" class="feature-section">
+                <div class="feature-copy">
+                    <p class="eyebrow"><span></span> Temukan cerita berikutnya</p>
+                    <h2>Bagaimana kalau<br /><em>suasana hati memilih?</em></h2>
+                    <p>Di The Vibe Grid, cari anime berdasarkan judul atau saring pilihan dengan aura cerita. Temukan tontonan yang pas untuk petualanganmu hari ini.</p>
+                    <a class="round-link" href="vibe-grid.html"><span>↗</span> COBA THE VIBE GRID</a>
+                </div>
+                <a class="game-board" href="vibe-grid.html" aria-label="Buka The Vibe Grid">
+                    <div class="board-top"><span>FLIPPLAY / THE VIBE GRID</span><span>EXPLORE YOUR NEXT STORY</span></div>
+                    <div class="board-map">
+                        <span class="map-path path-one"></span><span class="map-path path-two"></span>
+                        <span class="map-node node-one">✦</span><span class="map-node node-two">◈</span>
+                        <span class="map-node node-three">✧</span><span class="map-node node-four">❋</span>
+                        <span class="map-node node-five">✦</span><span class="map-node node-six">◉</span>
+                        <span class="map-label label-one">ADVENTURE</span><span class="map-label label-two">MYSTERY</span>
+                        <div class="board-feature-card"><span>FEATURED STORY</span><b>Find your<br />next world</b><i>↗</i></div>
+                    </div>
+                    <div class="board-bottom"><span>01 — SEARCH</span><span>02 — FILTER BY AURA</span><span>03 — DISCOVER</span></div>
+                    <span class="board-play" aria-hidden="true">↗</span>
+                </a>
+                <div class="feature-index" aria-hidden="true">FP—01</div>
+            </section>
+
+            <section id="kontak" class="signup-section">
+                <div class="signup-inner">
+                    <p class="eyebrow"><span></span> Bergabunglah dengan komunitas</p>
+                    <h2>Petualangan lebih seru<br />kalau <em>dibagi bersama.</em></h2>
+                    <p>Tinggalkan pesan untuk tim FlipPlay dan jadilah bagian dari perjalanan kami.</p>
+                    <form id="formKontak" class="signup-form" novalidate>
+                        <div class="signup-fields">
+                            <label class="sr-only" for="nama">Nama</label>
+                            <input type="text" id="nama" required placeholder="Nama kamu" />
+                            <label class="sr-only" for="email">Email</label>
+                            <input type="email" id="email" required placeholder="Alamat email" />
+                        </div>
+                        <label class="sr-only" for="pesan">Pesan</label>
+                        <textarea id="pesan" required rows="3" placeholder="Ceritakan apa yang ingin kamu lihat di FlipPlay"></textarea>
+                        <div class="signup-submit">
+                            <p id="formMessage" class="form-message" aria-live="polite"></p>
+                            <button class="gold-button" type="submit">Kirim pesan <span>↗</span></button>
+                        </div>
+                    </form>
+                </div>
+                <div class="signup-decoration" aria-hidden="true"><span>✦</span><i>✧</i><b>F</b></div>
+            </section>
+        </main>
+
+        <footer class="site-footer">
+            <div class="footer-main">
+                <a class="brand-mark" href="index.html">Flip<span>Play</span></a>
+                <p>Temukan cerita.<br />Lanjutkan petualangan.</p>
+                <nav aria-label="Navigasi footer">
+                    <a href="#beranda">Beranda</a><a href="#katalog">Katalog</a>
+                    <a href="vibe-grid.html">The Vibe Grid</a><a href="#kontak">Kontak</a>
+                </nav>
+                <div class="footer-orbit" aria-hidden="true"><span>✦</span><i>◈</i><b>✧</b></div>
+            </div>
+            <div class="footer-bottom"><span>© 2026 FLIPPLAY</span><span>DIBUAT UNTUK PARA PENCINTA CERITA</span><a href="#beranda">KEMBALI KE ATAS ↑</a></div>
+        </footer>
+    </div>
+
+    <script>
+        const navToggle = document.getElementById("navToggle");
+        const mobileMenu = document.getElementById("mobileMenu");
+
+        navToggle.addEventListener("click", () => {
+            const isOpen = navToggle.getAttribute("aria-expanded") === "true";
+            navToggle.setAttribute("aria-expanded", String(!isOpen));
+            navToggle.setAttribute("aria-label", isOpen ? "Buka menu navigasi" : "Tutup menu navigasi");
+            navToggle.textContent = isOpen ? "Menu" : "Tutup";
+            mobileMenu.classList.toggle("hidden", isOpen);
+        });
+
+        mobileMenu.addEventListener("click", (event) => {
+            if (event.target.closest("a")) {
+                mobileMenu.classList.add("hidden");
+                navToggle.setAttribute("aria-expanded", "false");
+                navToggle.setAttribute("aria-label", "Buka menu navigasi");
+                navToggle.textContent = "Menu";
+            }
+        });
+
+        const creatorContentGrid = document.getElementById("creatorContentGrid");
+        const creatorContentStatus = document.getElementById("creatorContentStatus");
+        const configuredApiBase = document.querySelector('meta[name="flipplay-api-base"]').content.trim();
+        const liveServerPorts = ["5500", "5501", "5173"];
+        const defaultApiBase = window.location.protocol === "file:"
+            ? "http://127.0.0.1:8000/api"
+            : liveServerPorts.includes(window.location.port)
+                ? `${window.location.protocol}//${window.location.hostname}:8000/api`
+                : `${window.location.origin}/api`;
+        const apiBase = (configuredApiBase || defaultApiBase).replace(/\/+$/, "");
+
+        async function loadCreatorContents() {
+            try {
+                const response = await fetch(`${apiBase}/contents`, {
+                    headers: { Accept: "application/json" },
+                });
+
+                if (!response.ok) {
+                    throw new Error(`API returned HTTP ${response.status}`);
+                }
+
+                const payload = await response.json();
+                if (!Array.isArray(payload.data)) {
+                    throw new Error("API response is missing its content list.");
+                }
+
+                creatorContentGrid.replaceChildren();
+                if (payload.data.length === 0) {
+                    creatorContentStatus.textContent = "Belum ada konten dari creator. Konten baru akan tampil di sini.";
+                    return;
+                }
+
+                for (const content of payload.data) {
+                    const card = document.createElement("article");
+                    card.className = "catalog-card creator-content-card";
+
+                    if (content.image_url) {
+                        const imageUrl = new URL(content.image_url, `${apiBase}/`);
+                        if (!["http:", "https:"].includes(imageUrl.protocol)) {
+                            throw new Error("API returned an unsupported image URL.");
+                        }
+
+                        const image = document.createElement("img");
+                        image.className = "card-image";
+                        image.src = imageUrl.href;
+                        image.alt = `Sampul ${content.title || "konten FlipPlay"}`;
+                        image.loading = "lazy";
+                        image.decoding = "async";
+                        card.append(image);
+                    }
+
+                    const label = document.createElement("span");
+                    label.className = "catalog-number";
+                    label.textContent = "FLIPPLAY ORIGINAL";
+
+                    const icon = document.createElement("span");
+                    icon.className = "catalog-icon";
+                    icon.textContent = "✦";
+
+                    const title = document.createElement("h3");
+                    title.textContent = content.title || "Konten FlipPlay";
+
+                    const metadata = [content.jenis, content.genre, content.tahun]
+                        .filter((value) => value !== null && value !== undefined && value !== "")
+                        .join(" · ");
+                    const details = metadata
+                        ? document.createElement("span")
+                        : null;
+                    if (details) {
+                        details.className = "catalog-number";
+                        details.textContent = metadata;
+                    }
+                    const description = document.createElement("p");
+                    description.textContent = content.description || "Cerita baru dari creator FlipPlay.";
+
+                    const badge = document.createElement("b");
+                    badge.textContent = "CERITA TERBARU ↗";
+
+                    card.append(label, icon, title);
+                    if (details) card.append(details);
+                    card.append(description, badge);
+                    creatorContentGrid.append(card);
+                }
+
+                creatorContentStatus.textContent = `${payload.data.length} konten terbaru dari creator FlipPlay.`;
+            } catch (error) {
+                creatorContentStatus.textContent = "Konten belum dapat dimuat. Pastikan API Laravel aktif dan alamat API sudah sesuai.";
+                console.error("Failed to load public FlipPlay content:", error);
+            }
+        }
+
+        loadCreatorContents();
+
+        const form = document.getElementById("formKontak");
+        const formMessage = document.getElementById("formMessage");
+        form.addEventListener("submit", (event) => {
+            event.preventDefault();
+            const nama = document.getElementById("nama").value.trim();
+            const email = document.getElementById("email").value.trim();
+            const pesan = document.getElementById("pesan").value.trim();
+            const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            let error = "";
+
+            if (nama.length < 2) error = "Nama minimal 2 karakter.";
+            else if (!emailPattern.test(email)) error = "Format email tidak valid.";
+            else if (pesan.length < 10) error = "Pesan minimal 10 karakter.";
+
+            formMessage.textContent = error || `Terima kasih, ${nama}! Pesanmu berhasil dikirim.`;
+            formMessage.className = error
+                ? "rounded-lg border border-red-400/30 bg-red-500/10 px-3 py-2 text-sm text-red-200"
+                : "rounded-lg border border-emerald-400/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-200";
+
+            if (!error) form.reset();
+        });
+    </script>
+</body>
+
+</html>

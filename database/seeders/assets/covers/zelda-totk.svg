@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" width="600" height="800">
+  <defs>
+    <linearGradient id="sky" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0d3540"/>
+      <stop offset="55%" stop-color="#14585c"/>
+      <stop offset="100%" stop-color="#09151c"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fde69a"/>
+      <stop offset="100%" stop-color="#c68e28"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="800" fill="url(#sky)"/>
+  <circle cx="300" cy="310" r="175" fill="#2bd4c4" opacity="0.12"/>
+  <circle cx="300" cy="310" r="120" fill="none" stroke="#53e3d4" stroke-width="2" stroke-dasharray="10 6" opacity="0.6"/>
+  <polygon points="300,175 360,280 240,280" fill="url(#gold)" opacity="0.95"/>
+  <polygon points="236,288 296,393 176,393" fill="url(#gold)" opacity="0.9"/>
+  <polygon points="364,288 424,393 304,393" fill="url(#gold)" opacity="0.9"/>
+  <path d="M120 470 Q300 420 480 470 L440 505 Q300 470 160 505 Z" fill="#0d2a33" stroke="#53e3d4" stroke-opacity="0.45"/>
+  <rect x="32" y="32" width="536" height="736" rx="18" fill="none" stroke="#d4a03a" stroke-opacity="0.4" stroke-width="2"/>
+  <text x="300" y="592" text-anchor="middle" fill="#fde69a" font-family="Georgia, serif" font-size="34" font-weight="700" letter-spacing="3">TEARS OF THE</text>
+  <text x="300" y="636" text-anchor="middle" fill="#fde69a" font-family="Georgia, serif" font-size="38" font-weight="700" letter-spacing="5">KINGDOM</text>
+  <text x="300" y="678" text-anchor="middle" fill="#7be8dc" font-family="monospace" font-size="18" letter-spacing="4">ADVENTURE • GAME • 2023</text>
+  <text x="300" y="726" text-anchor="middle" fill="#9fb2c3" font-family="sans-serif" font-size="14" letter-spacing="2">FLIPPLAY COLLECTIBLE DECK</text>
+</svg>

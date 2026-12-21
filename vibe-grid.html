@@ -1,0 +1,290 @@
+﻿<!doctype html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="The Vibe Grid: pilih suasana hatimu, temukan anime yang pas di FlipPlay." />
+  <title>The Vibe Grid | FlipPlay</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,900&family=Figtree:wght@400;500;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS v4 via CDN (Modul 1, bagian 4.2) -->
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+
+  <style type="text/tailwindcss">
+    @theme {
+      --color-ink-950: #090b0b;
+      --color-ink-900: #101716;
+      --color-ink-800: #1b2420;
+      --color-brand-400: #8be2d1;
+      --color-brand-500: #31c4b4;
+      --color-brand-600: #168d81;
+      --color-gold-400: #e9c77e;
+      --color-teal-400: #31c4b4;
+      --font-display: "Fraunces", Georgia, serif;
+      --font-sans: "Figtree", ui-sans-serif, system-ui, sans-serif;
+    }
+    @layer base {
+      :focus-visible { outline: 2px solid var(--color-gold-400); outline-offset: 3px; }
+    }
+  </style>
+
+  <!-- --aura = warna suasana aktif. Didaftarkan sebagai <color> agar bisa bertransisi halus -->
+  <style>
+    @property --aura { syntax: "<color>"; inherits: true; initial-value: #31c4b4; }
+    html { transition: --aura 0.6s ease; }
+    @media (prefers-reduced-motion: reduce) { html { transition: none; } }
+  </style>
+  <link rel="stylesheet" href="main.css?v=20261019-2" />
+</head>
+
+<body class="vibe-page bg-ink-950 font-sans text-rose-50/80 antialiased">
+
+  <!-- ===== NAVBAR ===== -->
+  <header class="sticky top-0 z-50 border-b border-white/10 bg-ink-950/85 backdrop-blur">
+    <nav class="mx-auto flex max-w-6xl items-center justify-between px-6 py-4" aria-label="Navigasi utama">
+      <a href="index.html" class="font-display text-2xl font-black text-white">Flip<span class="text-gold-400">Play</span></a>
+      <ul class="flex items-center gap-6 text-sm font-medium">
+        <li><a href="index.html" class="hover:text-gold-400">Beranda</a></li>
+        <li><a href="vibe-grid.html" class="font-bold text-white" aria-current="page">The Vibe Grid</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ===== HERO: PENCARIAN + AURA ===== -->
+    <section id="hero" aria-labelledby="judul-hero"
+      class="bg-[radial-gradient(ellipse_at_top,color-mix(in_oklab,var(--aura)_40%,transparent),transparent_65%)] px-6 pb-10 pt-14 sm:pt-20">
+      <div class="mx-auto max-w-6xl">
+        <p class="mb-4 text-xs font-bold uppercase tracking-[0.22em] text-teal-400">FlipPlay / Interactive anime discovery</p>
+        <h1 id="judul-hero" class="font-display text-4xl font-black text-white sm:text-6xl">The Vibe Grid</h1>
+        <p class="mt-3 max-w-lg text-lg leading-relaxed">Pilih suasana hatimu, lalu temukan anime yang cocok. Ketik judul untuk mempersempit hasilnya.</p>
+
+        <form id="form-cari" class="mt-8 max-w-xl" role="search">
+          <label for="cari" class="sr-only">Cari judul anime</label>
+          <input type="search" id="cari" name="cari" autocomplete="off" placeholder="Cari judul, misalnya Frieren"
+            class="w-full rounded-full border border-white/20 bg-ink-900 px-6 py-3 text-white placeholder:text-rose-50/40 focus:border-[var(--aura)]" />
+        </form>
+
+        <p id="label-aura" class="mt-8 text-sm font-medium text-white">Pilih aura</p>
+        <div id="aura-group" role="group" aria-labelledby="label-aura" class="mt-3 flex flex-wrap gap-3"></div>
+      </div>
+    </section>
+
+    <!-- ===== HASIL: GRID CARD ===== -->
+    <section aria-labelledby="judul-hasil" class="mx-auto max-w-6xl px-6 pb-20 pt-6">
+      <h2 id="judul-hasil" class="sr-only">Daftar anime</h2>
+      <p id="jumlah" class="text-sm" aria-live="polite"></p>
+
+      <!-- Pesan loading, error, dan hasil kosong tampil di sini -->
+      <div id="status" class="mt-4" role="status"></div>
+
+      <div id="grid" class="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 lg:grid-cols-4 xl:grid-cols-5"></div>
+    </section>
+  </main>
+
+  <!-- ===== FOOTER ===== -->
+  <footer class="border-t border-white/10">
+    <p class="mx-auto max-w-6xl px-6 py-6 text-center text-xs text-rose-50/60">
+      Data anime dari Tenrai API. Copyright 2026 FlipPlay.
+    </p>
+  </footer>
+
+  <script>
+    
+    const API_BASE_URL = "https://api.tenrai.org/v1";
+    const API_URL = `${API_BASE_URL}/top/anime?limit=25`;
+    const JUMLAH_HALAMAN = 2; 
+
+    const auras = {
+      all:        { label: "Semua",        color: "#31c4b4", test: () => true },
+      energy:     { label: "High Energy",  color: "#e9c77e", test: (a) => punyaTag(a, ["Action", "Adventure", "Sports"]) },
+      melancholy: { label: "Melancholy",   color: "#7faeaa", test: (a) => punyaTag(a, ["Drama", "Slice of Life"]) },
+      binge:      { label: "Binge Mode",   color: "#c98b58", test: (a) => a.episodes >= 24 },
+      mind:       { label: "Mind-Bending", color: "#a9c982", test: (a) => punyaTag(a, ["Mystery", "Suspense", "Psychological"]) },
+    };
+
+    const state = { semua: [], aura: "all", query: "", siap: false };
+
+    const el = {
+      form: document.getElementById("form-cari"),
+      cari: document.getElementById("cari"),
+      auraGroup: document.getElementById("aura-group"),
+      status: document.getElementById("status"),
+      jumlah: document.getElementById("jumlah"),
+      grid: document.getElementById("grid"),
+    };
+
+    const tunggu = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+    const escapeHTML = (teks) =>
+      String(teks ?? "").replace(/[&<>\"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+    const namaTag = (a) => [...a.genres, ...a.themes].map((t) => t.name);
+    const punyaTag = (a, dicari) => namaTag(a).some((t) => dicari.includes(t));
+
+    async function ambilHalaman(nomor) {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 15000);
+
+      try {
+        const res = await fetch(`${API_URL}&page=${nomor}`, {
+          signal: controller.signal,
+          headers: { Accept: "application/json" }
+        });
+
+        if (!res.ok) {
+          const err = new Error(`HTTP ${res.status}`);
+          err.status = res.status;
+          throw err;
+        }
+
+        return await res.json();
+      } finally {
+        clearTimeout(timeoutId);
+      }
+    }
+
+    async function muatData() {
+      state.siap = false;
+      tampilkanLoading();
+      try {
+        const hasil = [];
+        for (let i = 1; i <= JUMLAH_HALAMAN; i++) {
+          hasil.push(await ambilHalaman(i));
+          await tunggu(400);
+        }
+        state.semua = hasil
+          .flatMap((h) => h.data)
+          .reduce((acc, a) => (acc.some((x) => x.mal_id === a.mal_id) ? acc : [...acc, a]), []);
+        state.siap = true;
+        render();
+      } catch (err) {
+        console.error(err);
+        tampilkanError(err);
+      }
+    }
+
+
+    function tampilkanLoading() {
+      el.jumlah.textContent = "";
+      el.status.innerHTML = `<p class="font-medium text-white">Memuat data dari Tenrai API...</p>`;
+      el.grid.innerHTML = Array.from({ length: 10 }, () =>
+        `<div class="aspect-[2/3] rounded-2xl bg-ink-900 motion-safe:animate-pulse"></div>`
+      ).join("");
+    }
+
+    function tampilkanError(err) {
+      const isTimeout = err?.name === "AbortError";
+      const pesan =
+        err?.status === 429 ? "Terlalu banyak permintaan ke Tenrai API. Tunggu beberapa detik, lalu coba lagi."
+        : isTimeout ? "Permintaan ke API terlalu lama. Cek koneksi internet atau coba lagi nanti."
+        : err?.status ? `Server mengembalikan error ${err.status}. Coba lagi sebentar lagi.`
+        : "Tidak bisa terhubung ke Tenrai API. Periksa koneksi internetmu.";
+      el.grid.innerHTML = "";
+      el.status.innerHTML = `
+        <div role="alert" class="max-w-xl rounded-2xl border border-brand-500/60 bg-brand-500/10 p-5">
+          <p class="font-bold text-white">Data gagal dimuat</p>
+          <p class="mt-1 text-sm">${pesan}</p>
+          <button type="button" data-aksi="ulang" class="mt-4 rounded-full bg-brand-500 px-5 py-2 text-sm font-bold text-white hover:bg-brand-600">Coba lagi</button>
+        </div>`;
+    }
+
+    
+    function ambilYangTampil() {
+      const q = state.query.trim().toLowerCase();
+      return state.semua
+        .filter(auras[state.aura].test)
+        .filter((a) => [a.title, a.title_english].filter(Boolean).some((t) => t.toLowerCase().includes(q)));
+    }
+
+    const buatCard = (a) => {
+      const judul = escapeHTML(a.title_english || a.title);
+      const gambar = a.images?.jpg?.image_url;
+      const skor = a.score ? a.score.toFixed(1).replace(".", ",") : "N/A";
+      const genre = a.genres.slice(0, 3)
+        .map((g) => `<li class="rounded-full border border-white/20 px-2 py-0.5 text-xs">${escapeHTML(g.name)}</li>`)
+        .join("");
+      return `
+        <article class="overflow-hidden rounded-2xl border border-white/10 bg-ink-900 motion-safe:transition motion-safe:hover:-translate-y-1 hover:border-[var(--aura)]">
+          <figure class="relative aspect-[2/3] bg-linear-to-br from-ink-800 to-ink-950">
+            ${gambar ? `<img src="${escapeHTML(gambar)}" alt="Poster ${judul}" loading="lazy" class="size-full object-cover" />` : ""}
+            <span class="absolute left-3 top-3 rounded-full bg-gold-400 px-3 py-1 text-sm font-bold text-ink-950" aria-label="Skor ${skor}">${skor}</span>
+          </figure>
+          <div class="p-4">
+            <h3 class="line-clamp-2 font-display text-base font-bold leading-snug text-white">${judul}</h3>
+            <p class="mt-1 text-sm">${a.episodes ? `${a.episodes} episode` : "Jumlah episode belum pasti"}</p>
+            <ul class="mt-3 flex flex-wrap gap-2">${genre}</ul>
+          </div>
+        </article>`;
+    };
+
+    function render() {
+      if (!state.siap) return;
+      const daftar = ambilYangTampil();
+      el.jumlah.textContent = `Menampilkan ${daftar.length} dari ${state.semua.length} judul`;
+      el.grid.innerHTML = daftar.map(buatCard).join("");
+      el.status.innerHTML = daftar.length ? "" : `
+        <div class="max-w-xl rounded-2xl border border-white/15 p-5">
+          <p class="font-bold text-white">Tidak ada judul yang cocok</p>
+          <p class="mt-1 text-sm">Coba kata kunci lain atau ganti aura.</p>
+          <button type="button" data-aksi="reset" class="mt-4 rounded-full border border-white/30 px-5 py-2 text-sm font-bold text-white hover:border-gold-400 hover:text-gold-400">Hapus pencarian dan aura</button>
+        </div>`;
+      perbaruiJumlahAura();
+    }
+
+    function buatTombolAura() {
+      el.auraGroup.innerHTML = Object.entries(auras).map(([kunci, a]) => `
+        <button type="button" data-aura="${kunci}" aria-pressed="${kunci === state.aura}"
+          class="flex items-center gap-2 rounded-full border border-white/25 px-5 py-2 text-sm font-bold text-white motion-safe:transition hover:border-white aria-pressed:border-transparent aria-pressed:bg-white aria-pressed:text-ink-950">
+          <span class="size-2.5 rounded-full" style="background:${a.color}" aria-hidden="true"></span>
+          ${a.label}
+          <span class="text-xs font-medium opacity-70" data-jumlah="${kunci}"></span>
+        </button>`).join("");
+    }
+
+    function perbaruiJumlahAura() {
+      Object.keys(auras).forEach((kunci) => {
+        const total = state.semua.filter(auras[kunci].test).length;
+        el.auraGroup.querySelector(`[data-jumlah="${kunci}"]`).textContent = `(${total})`;
+      });
+    }
+
+    function pilihAura(kunci) {
+      state.aura = kunci;
+      document.documentElement.style.setProperty("--aura", auras[kunci].color);
+      el.auraGroup.querySelectorAll("button").forEach((b) =>
+        b.setAttribute("aria-pressed", b.dataset.aura === kunci)
+      );
+      render();
+    }
+
+    el.cari.addEventListener("input", (e) => {
+      state.query = e.target.value;
+      render();
+    });
+
+    el.form.addEventListener("submit", (e) => e.preventDefault());
+
+    el.auraGroup.addEventListener("click", (e) => {
+      const tombol = e.target.closest("button[data-aura]");
+      if (tombol) pilihAura(tombol.dataset.aura);
+    });
+
+    el.status.addEventListener("click", (e) => {
+      const aksi = e.target.closest("[data-aksi]")?.dataset.aksi;
+      if (aksi === "ulang") muatData();
+      if (aksi === "reset") {
+        el.cari.value = "";
+        state.query = "";
+        pilihAura("all");
+      }
+    });
+
+    buatTombolAura();
+    muatData();
+  </script>
+</body>
+</html>

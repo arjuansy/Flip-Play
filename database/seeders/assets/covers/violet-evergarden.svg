@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" width="600" height="800">
+  <defs>
+    <linearGradient id="vebg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#102935"/>
+      <stop offset="55%" stop-color="#1e4254"/>
+      <stop offset="100%" stop-color="#141126"/>
+    </linearGradient>
+    <radialGradient id="gem" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#a8ffea"/>
+      <stop offset="60%" stop-color="#2bb89a"/>
+      <stop offset="100%" stop-color="#135c4e"/>
+    </radialGradient>
+  </defs>
+  <rect width="600" height="800" fill="url(#vebg)"/>
+  <circle cx="300" cy="290" r="140" fill="#2bb89a" opacity="0.14"/>
+  <polygon points="300,165 375,290 300,415 225,290" fill="url(#gem)" stroke="#f6d57a" stroke-width="5"/>
+  <polygon points="300,205 345,290 300,375 255,290" fill="none" stroke="#e6fff9" stroke-width="2" opacity="0.65"/>
+  <path d="M160 465 L440 465" stroke="#f6d57a" stroke-width="2" opacity="0.55"/>
+  <rect x="32" y="32" width="536" height="736" rx="18" fill="none" stroke="#f6d57a" stroke-opacity="0.45" stroke-width="2"/>
+  <text x="300" y="592" text-anchor="middle" fill="#fde69a" font-family="Georgia, serif" font-size="40" font-weight="700" letter-spacing="5">VIOLET</text>
+  <text x="300" y="636" text-anchor="middle" fill="#e6f4f7" font-family="Georgia, serif" font-size="34" font-weight="700" letter-spacing="5">EVERGARDEN</text>
+  <text x="300" y="680" text-anchor="middle" fill="#7be8dc" font-family="monospace" font-size="16" letter-spacing="3">DRAMA • LIGHT NOVEL • 2015</text>
+  <text x="300" y="726" text-anchor="middle" fill="#a8b8c8" font-family="sans-serif" font-size="14" letter-spacing="2">FLIPPLAY COLLECTIBLE DECK</text>
+</svg>

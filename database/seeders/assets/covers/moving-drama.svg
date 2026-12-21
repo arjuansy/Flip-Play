@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" width="600" height="800">
+  <defs>
+    <linearGradient id="movsky" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0b2842"/>
+      <stop offset="55%" stop-color="#194a6e"/>
+      <stop offset="100%" stop-color="#08111c"/>
+    </linearGradient>
+    <radialGradient id="aura" cx="50%" cy="38%" r="48%">
+      <stop offset="0%" stop-color="#7be8dc" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#7be8dc" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="600" height="800" fill="url(#movsky)"/>
+  <circle cx="300" cy="285" r="190" fill="url(#aura)"/>
+  <circle cx="300" cy="285" r="95" fill="none" stroke="#f6d57a" stroke-width="2.5" stroke-dasharray="8 8" opacity="0.8"/>
+  <polygon points="300,155 340,265 300,240 260,265" fill="#fde69a"/>
+  <path d="M120 465 L180 430 L240 455 L310 410 L385 450 L480 420 L480 510 L120 510 Z" fill="#091826" stroke="#45d3dc" stroke-opacity="0.4"/>
+  <rect x="32" y="32" width="536" height="736" rx="18" fill="none" stroke="#45d3dc" stroke-opacity="0.45" stroke-width="2"/>
+  <text x="300" y="608" text-anchor="middle" fill="#fde69a" font-family="Georgia, serif" font-size="48" font-weight="700" letter-spacing="8">MOVING</text>
+  <text x="300" y="654" text-anchor="middle" fill="#7be8dc" font-family="monospace" font-size="18" letter-spacing="4">SCI-FI THRILLER • DRAMA • 2023</text>
+  <text x="300" y="722" text-anchor="middle" fill="#9fb2c3" font-family="sans-serif" font-size="14" letter-spacing="2">FLIPPLAY COLLECTIBLE DECK</text>
+</svg>

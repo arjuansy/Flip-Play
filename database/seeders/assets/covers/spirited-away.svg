@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" width="600" height="800">
+  <defs>
+    <linearGradient id="spirit" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0b242c"/>
+      <stop offset="50%" stop-color="#17444b"/>
+      <stop offset="100%" stop-color="#1d0d13"/>
+    </linearGradient>
+    <radialGradient id="lantern" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffe799"/>
+      <stop offset="60%" stop-color="#f28c38"/>
+      <stop offset="100%" stop-color="#b83227"/>
+    </radialGradient>
+  </defs>
+  <rect width="600" height="800" fill="url(#spirit)"/>
+  <circle cx="300" cy="295" r="145" fill="#f28c38" opacity="0.16"/>
+  <line x1="300" y1="80" x2="300" y2="180" stroke="#f6d57a" stroke-width="3"/>
+  <rect x="268" y="175" width="64" height="16" rx="4" fill="#d4a03a"/>
+  <ellipse cx="300" cy="290" rx="82" ry="102" fill="url(#lantern)" stroke="#ffe799" stroke-width="3"/>
+  <line x1="226" y1="255" x2="374" y2="255" stroke="#8a1c1c" stroke-width="2" opacity="0.5"/>
+  <line x1="218" y1="290" x2="382" y2="290" stroke="#8a1c1c" stroke-width="2" opacity="0.5"/>
+  <line x1="226" y1="325" x2="374" y2="325" stroke="#8a1c1c" stroke-width="2" opacity="0.5"/>
+  <rect x="268" y="388" width="64" height="16" rx="4" fill="#d4a03a"/>
+  <path d="M90 480 Q300 445 510 480" fill="none" stroke="#f6d57a" stroke-width="2.5" opacity="0.6"/>
+  <rect x="32" y="32" width="536" height="736" rx="18" fill="none" stroke="#f28c38" stroke-opacity="0.45" stroke-width="2"/>
+  <text x="300" y="610" text-anchor="middle" fill="#ffe799" font-family="Georgia, serif" font-size="40" font-weight="700" letter-spacing="5">SPIRITED AWAY</text>
+  <text x="300" y="656" text-anchor="middle" fill="#f7b267" font-family="monospace" font-size="18" letter-spacing="4">FANTASY • FILM • 2001</text>
+  <text x="300" y="720" text-anchor="middle" fill="#c4b2a9" font-family="sans-serif" font-size="14" letter-spacing="2">FLIPPLAY COLLECTIBLE DECK</text>
+</svg>

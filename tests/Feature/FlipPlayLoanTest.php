@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Media;
 use App\Models\Pengguna;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -64,7 +65,17 @@ class FlipPlayLoanTest extends TestCase
         $this->patchJson("/api/peminjaman/{$peminjamanId}/kembali")
             ->assertConflict();
 
-        $this->deleteJson("/api/media/{$media->id}")
+        $creator = new User([
+            'name' => 'Creator Test',
+            'email' => 'creator-loan@flipplay.test',
+            'password' => 'password123',
+        ]);
+        $creator->role = 'creator';
+        $creator->save();
+        $token = auth('api')->login($creator);
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->deleteJson("/api/media/{$media->id}")
             ->assertConflict();
     }
 
