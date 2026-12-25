@@ -1,26 +1,20 @@
 import { apiFetch } from './api.js';
-import { getProfile, guardAuthRoute, renderNavigation, updateCollectionNavCount } from './auth.js';
-import { escapeHtml, safeMediaUrl, showToast } from './ui.js';
+import { getProfile, guardAuthRoute, renderNavigation } from './auth.js';
+import { escapeHtml, safeMediaUrl, setButtonLoading, showToast } from './ui.js';
 
-let allSavedItems = [];
-let visibleItems = [];
-let currentJenis = 'Semua';
-let currentSearch = '';
-let searchTimer = null;
-const pendingRemoveIds = new Set();
+let collectionItems = [];
+let activeJenis = 'Semua';
 
-const SCREEN_FORMATS = new Set(['film', 'anime', 'drama']);
-const PRINT_FORMATS = new Set(['manga', 'light novel']);
-
-function formatSavedDate(isoString) {
-  if (!isoString) return '';
-  const date = new Date(isoString);
-  if (Number.isNaN(date.getTime())) return '';
-  return new Intl.DateTimeFormat('id-ID', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  }).format(date);
+function showAlert(message, type = 'danger') {
+  const alertEl = document.querySelector('#collection-alert');
+  if (!alertEl) return;
+  if (!message) {
+    alertEl.className = 'alert hidden';
+    alertEl.textContent = '';
+    return;
+  }
+  alertEl.className = `alert alert-${type}`;
+  alertEl.textContent = message;
 }
 
 function renderCover(item) {
@@ -30,86 +24,54 @@ function renderCover(item) {
   }
   return `
     <div class="media-cover-fallback">
-      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-        <polygon points="5 3 19 12 5 21 5 3"/>
-      </svg>
-      <span>${escapeHtml(item.jenis || 'Media')}</span>
+      <div class="fallback-type">${escapeHtml(item.jenis || 'Media')}</div>
+      <div class="fallback-title">${escapeHtml(item.judul)}</div>
     </div>
   `;
 }
 
-function bookmarkFilledSvg() {
-  return '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>';
-}
-
-function renderSkeletons(gridEl) {
-  gridEl.innerHTML = Array.from({ length: 5 })
-    .map(() => '<div class="skeleton skeleton-card" aria-hidden="true"></div>')
-    .join('');
-}
-
 function updateStats(items) {
-  const totalEl = document.querySelector('#stat-saved-total');
-  const screenEl = document.querySelector('#stat-saved-screen');
-  const printEl = document.querySelector('#stat-saved-print');
-
-  const total = items.length;
-  const screenCount = items.filter((item) => SCREEN_FORMATS.has((item.jenis || '').toLowerCase())).length;
-  const printCount = items.filter((item) => PRINT_FORMATS.has((item.jenis || '').toLowerCase())).length;
-
-  if (totalEl) totalEl.textContent = String(total);
-  if (screenEl) screenEl.textContent = String(screenCount);
-  if (printEl) printEl.textContent = String(printCount);
-  updateCollectionNavCount(total);
+  const totalEl = document.querySelector('#col-stat-total');
+  const catEl = document.querySelector('#col-stat-categories');
+  const categories = new Set(items.map((i) => i.jenis).filter(Boolean)).size;
+  if (totalEl) totalEl.textContent = String(items.length);
+  if (catEl) catEl.textContent = `${categories}/5`;
 }
 
-async function removeFromCollection(item, onRemoved = null) {
-  const mediaId = Number(item.id);
-  if (pendingRemoveIds.has(mediaId)) return;
-
-  pendingRemoveIds.add(mediaId);
-  const buttons = Array.from(document.querySelectorAll(`[data-remove-media-id="${mediaId}"]`));
-  buttons.forEach((btn) => {
-    btn.disabled = true;
-  });
-
+async function removeFromCollection(item, buttonEl = null, onRemoved = null) {
+  if (buttonEl) setButtonLoading(buttonEl, true, 'Menghapus...');
   try {
-    await apiFetch(`/collections/${mediaId}`, { method: 'DELETE' });
-    allSavedItems = allSavedItems.filter((entry) => Number(entry.id) !== mediaId);
-    visibleItems = visibleItems.filter((entry) => Number(entry.id) !== mediaId);
-    updateStats(allSavedItems);
-    renderCollectionGrid();
-    showToast(`"${item.judul}" dihapus dari koleksi.`, 'info');
-    if (typeof onRemoved === 'function') onRemoved();
+    await apiFetch(`/koleksi/${item.id}`, { method: 'DELETE' });
+    collectionItems = collectionItems.filter((entry) => entry.id !== item.id);
+    updateStats(collectionItems);
+    renderCollection();
+    showToast(`"${item.judul}" dihapus dari koleksi.`, 'success');
+    if (onRemoved) onRemoved();
   } catch (error) {
-    showToast(error.message || 'Gagal menghapus media dari koleksi.', 'error');
+    if (error.status !== 401) {
+      showAlert(error.message || 'Gagal menghapus dari koleksi.', 'danger');
+      showToast(error.message || 'Gagal menghapus dari koleksi.', 'error');
+    }
   } finally {
-    pendingRemoveIds.delete(mediaId);
-    buttons.forEach((btn) => {
-      btn.disabled = false;
-    });
+    if (buttonEl) setButtonLoading(buttonEl, false);
   }
 }
 
 function openDetailModal(item) {
   const coverUrl = safeMediaUrl(item.cover_url || item.file_url);
-  const mediaId = Number(item.id);
-  const savedDate = formatSavedDate(item.saved_at);
-  const metaBits = [item.jenis || 'Media', item.genre || 'Umum', item.tahun || '-'];
-
   const backdrop = document.createElement('div');
   backdrop.className = 'modal-backdrop';
   backdrop.setAttribute('role', 'dialog');
   backdrop.setAttribute('aria-modal', 'true');
-  backdrop.setAttribute('aria-labelledby', 'collection-detail-title');
+  backdrop.setAttribute('aria-labelledby', 'col-detail-title');
 
   backdrop.innerHTML = `
     <div class="modal-card modal-card-wide">
-      <div class="modal-header">
-        <h2 id="collection-detail-title" class="panel-title">${escapeHtml(item.judul)}</h2>
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:var(--space-4);margin-bottom:var(--space-4);">
+        <h2 id="col-detail-title" class="modal-title" style="margin:0;">${escapeHtml(item.judul)}</h2>
         <button type="button" class="btn btn-ghost btn-icon" data-close aria-label="Tutup detail">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path d="M18 6 6 18M6 6l12 12"/>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
           </svg>
         </button>
       </div>
@@ -118,14 +80,11 @@ function openDetailModal(item) {
           ${renderCover(item)}
         </div>
         <div>
-          <div class="studio-item-meta" style="margin-bottom:var(--space-2);">
-            ${metaBits.map((bit) => `<span>${escapeHtml(bit)}</span>`).join('')}
-            <span style="display:inline-flex;align-items:center;gap:6px;">
-              <span class="status-dot ${item.is_available ? '' : 'borrowed'}" aria-hidden="true"></span>
-              ${item.is_available ? 'Tersedia' : 'Dipinjam'}
-            </span>
-          </div>
           <div class="detail-spec-grid">
+            <div class="detail-spec-item">
+              <span class="detail-spec-label">Kategori</span>
+              <strong class="detail-spec-value">${escapeHtml(item.jenis || '-')}</strong>
+            </div>
             <div class="detail-spec-item">
               <span class="detail-spec-label">Rating</span>
               <strong class="detail-spec-value">${item.rating != null ? `★ ${Number(item.rating).toFixed(1)} / 10` : 'Belum dinilai'}</strong>
@@ -138,29 +97,14 @@ function openDetailModal(item) {
               <span class="detail-spec-label">Format / durasi</span>
               <strong class="detail-spec-value">${escapeHtml(item.format_info || '-')}</strong>
             </div>
-            <div class="detail-spec-item">
-              <span class="detail-spec-label">Studio / penulis</span>
-              <strong class="detail-spec-value">${escapeHtml(item.studio_author || '-')}</strong>
-            </div>
           </div>
           <p style="margin:0 0 var(--space-4);color:var(--text-secondary);">
             ${escapeHtml(item.deskripsi || 'Belum ada deskripsi untuk konten ini.')}
           </p>
-          <p class="form-helper" style="margin:0;">
-            Kurator: ${escapeHtml(item.creator?.name || 'FlipPlay Official')}${savedDate ? ` • Disimpan ${escapeHtml(savedDate)}` : ''}
-          </p>
         </div>
       </div>
       <div class="modal-actions">
-        <button type="button" class="btn btn-secondary btn-bookmark is-saved" data-remove-media-id="${mediaId}">
-          ${bookmarkFilledSvg()}
-          <span>Hapus dari koleksi</span>
-        </button>
-        ${
-          coverUrl
-            ? `<a href="${escapeHtml(coverUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">Buka poster asli</a>`
-            : ''
-        }
+        <button type="button" class="btn btn-danger" id="modal-remove-col-btn">Hapus dari koleksi</button>
         <button type="button" class="btn btn-primary" data-close>Tutup</button>
       </div>
     </div>
@@ -178,88 +122,53 @@ function openDetailModal(item) {
     if (e.target === backdrop) close();
   });
   backdrop.querySelectorAll('[data-close]').forEach((btn) => btn.addEventListener('click', close));
-  backdrop.querySelector(`[data-remove-media-id="${mediaId}"]`)?.addEventListener('click', () => {
-    removeFromCollection(item, close);
-  });
+  const removeBtn = backdrop.querySelector('#modal-remove-col-btn');
+  removeBtn?.addEventListener('click', () => removeFromCollection(item, removeBtn, close));
+
   document.addEventListener('keydown', onKey);
   document.body.appendChild(backdrop);
 }
 
-function renderCollectionGrid() {
+function renderCollection() {
   const gridEl = document.querySelector('#collection-grid');
   const statusEl = document.querySelector('#collection-status');
   if (!gridEl) return;
 
-  const isFiltering = currentJenis !== 'Semua' || currentSearch.trim() !== '';
+  const filtered = activeJenis === 'Semua'
+    ? collectionItems
+    : collectionItems.filter((item) => item.jenis === activeJenis);
 
   if (statusEl) {
-    if (allSavedItems.length === 0) {
-      statusEl.textContent = 'Belum ada judul yang disimpan ke koleksimu.';
-    } else if (isFiltering) {
-      statusEl.textContent = `Menampilkan ${visibleItems.length} dari ${allSavedItems.length} judul tersimpan`;
-    } else {
-      statusEl.textContent = `${allSavedItems.length} judul tersimpan di koleksimu`;
-    }
+    statusEl.textContent = filtered.length
+      ? `Menampilkan ${filtered.length} konten tersimpan${activeJenis !== 'Semua' ? ` (${activeJenis})` : ''}.`
+      : 'Belum ada konten tersimpan.';
   }
 
-  if (visibleItems.length === 0) {
-    if (allSavedItems.length === 0) {
-      gridEl.innerHTML = `
-        <div class="state-card">
-          <h2 class="state-title">Koleksimu masih kosong</h2>
-          <p class="state-desc">Tekan ikon simpan pada poster film, anime, drama, manga, atau light novel di katalog untuk menambahkannya ke sini.</p>
-          <a href="index.html#catalog-section" class="btn btn-primary">Jelajahi katalog</a>
-        </div>
-      `;
-    } else {
-      gridEl.innerHTML = `
-        <div class="state-card">
-          <h2 class="state-title">Judul tidak ditemukan di koleksi</h2>
-          <p class="state-desc">Ubah kata kunci pencarian atau pilih kategori media lain untuk melihat judul tersimpanmu.</p>
-          <button type="button" id="reset-collection-filter-btn" class="btn btn-secondary">Reset filter</button>
-        </div>
-      `;
-      gridEl.querySelector('#reset-collection-filter-btn')?.addEventListener('click', () => {
-        currentJenis = 'Semua';
-        currentSearch = '';
-        const input = document.querySelector('#collection-search');
-        if (input) input.value = '';
-        document.querySelectorAll('.filter-pill').forEach((pill) => {
-          pill.classList.toggle('active', pill.dataset.jenis === 'Semua');
-        });
-        loadCollection();
-      });
-    }
+  if (filtered.length === 0) {
+    gridEl.innerHTML = `
+      <div class="state-card" style="grid-column:1 / -1;">
+        <h3>${activeJenis === 'Semua' ? 'Koleksi masih kosong' : `Belum ada ${escapeHtml(activeJenis)} di koleksimu`}</h3>
+        <p>Buka detail judul apa pun di katalog utama lalu klik <strong>Simpan ke koleksi</strong>.</p>
+        <a href="index.html" class="btn btn-primary">Jelajahi katalog</a>
+      </div>
+    `;
     return;
   }
 
-  gridEl.innerHTML = visibleItems
-    .map((item, index) => {
-      const mediaId = Number(item.id);
+  gridEl.innerHTML = filtered
+    .map((item, idx) => {
       const ratingInline = item.rating != null
         ? `<span class="rating-inline" aria-label="Rating ${Number(item.rating).toFixed(1)}">★ ${Number(item.rating).toFixed(1)}</span>`
         : '';
-      const statusText = item.is_available ? 'Tersedia' : 'Dipinjam';
-      const savedDate = formatSavedDate(item.saved_at);
 
       return `
-        <article class="poster-card" data-collection-index="${index}" tabindex="0" role="button" aria-label="Lihat detail ${escapeHtml(item.judul)}">
+        <article class="poster-card" data-col-index="${idx}" tabindex="0" role="button" aria-label="Lihat detail ${escapeHtml(item.judul)}">
           <div class="media-cover">
             ${renderCover(item)}
-            <button
-              type="button"
-              class="poster-save-btn is-saved"
-              data-remove-media-id="${mediaId}"
-              aria-pressed="true"
-              aria-label="Hapus ${escapeHtml(item.judul)} dari koleksi"
-              title="Hapus dari koleksi"
-            >
-              ${bookmarkFilledSvg()}
-            </button>
             <div class="poster-overlay">
               <div class="poster-overlay-row">
                 <span>${escapeHtml(item.format_info || item.jenis || 'Media')}</span>
-                <span>${escapeHtml(statusText)}</span>
+                <span>${escapeHtml(item.status_rilis || 'Completed')}</span>
               </div>
             </div>
           </div>
@@ -270,7 +179,6 @@ function renderCollectionGrid() {
             </div>
             <div class="poster-meta-line">
               <span class="poster-meta-left">
-                <span class="status-dot ${item.is_available ? '' : 'borrowed'}" title="${escapeHtml(statusText)}" aria-label="${escapeHtml(statusText)}"></span>
                 <span>${escapeHtml(item.jenis || 'Media')}</span>
                 <span>${escapeHtml(item.tahun || '-')}</span>
                 <span>${escapeHtml(item.genre || 'Umum')}</span>
@@ -278,7 +186,6 @@ function renderCollectionGrid() {
             </div>
             <div class="poster-sub-line">
               <span class="poster-studio">${escapeHtml(item.studio_author || item.creator?.name || 'FlipPlay Official')}</span>
-              ${savedDate ? `<span class="poster-saved-date">${escapeHtml(savedDate)}</span>` : ''}
             </div>
           </div>
         </article>
@@ -286,22 +193,9 @@ function renderCollectionGrid() {
     })
     .join('');
 
-  gridEl.querySelectorAll('[data-collection-index]').forEach((card) => {
-    const idx = Number(card.dataset.collectionIndex);
-    const item = visibleItems[idx];
-
-    const removeBtn = card.querySelector('.poster-save-btn');
-    removeBtn?.addEventListener('click', (e) => {
-      e.stopPropagation();
-      if (item) removeFromCollection(item);
-    });
-    removeBtn?.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.stopPropagation();
-      }
-    });
-
+  gridEl.querySelectorAll('[data-col-index]').forEach((card) => {
     const open = () => {
+      const item = filtered[Number(card.dataset.colIndex)];
       if (item) openDetailModal(item);
     };
     card.addEventListener('click', open);
@@ -317,38 +211,34 @@ function renderCollectionGrid() {
 async function loadCollection() {
   const gridEl = document.querySelector('#collection-grid');
   const statusEl = document.querySelector('#collection-status');
-  if (!gridEl) return;
+  showAlert('');
 
-  renderSkeletons(gridEl);
-  if (statusEl) statusEl.textContent = 'Memuat koleksi pribadimu...';
-
-  const params = new URLSearchParams();
-  if (currentSearch.trim()) params.set('search', currentSearch.trim());
-  if (currentJenis && currentJenis !== 'Semua') params.set('jenis', currentJenis);
-  const query = params.toString() ? `?${params.toString()}` : '';
+  if (gridEl) {
+    gridEl.innerHTML = Array.from({ length: 4 })
+      .map(() => '<div class="skeleton skeleton-card" aria-hidden="true"></div>')
+      .join('');
+  }
+  if (statusEl) statusEl.textContent = 'Memuat koleksi...';
 
   try {
-    const result = await apiFetch(`/collections${query}`);
-    const items = Array.isArray(result?.data) ? result.data : [];
-    visibleItems = items;
-
-    if (!currentSearch.trim() && currentJenis === 'Semua') {
-      allSavedItems = items;
-      updateStats(allSavedItems);
-    }
-
-    renderCollectionGrid();
+    const result = await apiFetch('/koleksi');
+    collectionItems = Array.isArray(result?.data) ? result.data : [];
+    updateStats(collectionItems);
+    renderCollection();
   } catch (error) {
-    if (statusEl) statusEl.textContent = 'Koleksi tidak dapat dimuat.';
-    gridEl.innerHTML = `
-      <div class="state-card" role="alert">
-        <h2 class="state-title">Koleksi tidak dapat dimuat</h2>
-        <p class="state-desc">${escapeHtml(error.message)}</p>
-        <button type="button" id="retry-collection-btn" class="btn btn-primary">Muat ulang koleksi</button>
-      </div>
-    `;
-    gridEl.querySelector('#retry-collection-btn')?.addEventListener('click', loadCollection);
-    showToast(error.message, 'error');
+    if (error.status !== 401) {
+      showAlert(error.message || 'Gagal memuat koleksi.', 'danger');
+      if (gridEl) {
+        gridEl.innerHTML = `
+          <div class="state-card" style="grid-column:1 / -1;">
+            <h3>Gagal memuat koleksi</h3>
+            <p>${escapeHtml(error.message)}</p>
+            <button type="button" id="retry-col-btn" class="btn btn-primary">Coba lagi</button>
+          </div>
+        `;
+        gridEl.querySelector('#retry-col-btn')?.addEventListener('click', loadCollection);
+      }
+    }
   }
 }
 
@@ -357,31 +247,24 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   renderNavigation('collection');
 
-  const ownerNameEl = document.querySelector('#collection-owner-name');
-  try {
-    const user = await getProfile();
-    if (ownerNameEl && user) {
-      ownerNameEl.textContent = `${user.name} (${user.email})`;
-    }
-  } catch {
-    return;
-  }
-
-  const searchInput = document.querySelector('#collection-search');
-  searchInput?.addEventListener('input', (e) => {
-    currentSearch = e.target.value;
-    window.clearTimeout(searchTimer);
-    searchTimer = window.setTimeout(() => loadCollection(), 260);
-  });
-
-  document.querySelectorAll('.filter-pill').forEach((pill) => {
-    pill.addEventListener('click', () => {
-      currentJenis = pill.dataset.jenis || 'Semua';
-      document.querySelectorAll('.filter-pill').forEach((p) => p.classList.remove('active'));
-      pill.classList.add('active');
-      loadCollection();
+  document.querySelectorAll('[data-col-jenis]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeJenis = btn.dataset.colJenis || 'Semua';
+      document.querySelectorAll('[data-col-jenis]').forEach((b) => {
+        b.classList.toggle('active', b === btn);
+      });
+      renderCollection();
     });
   });
 
-  loadCollection();
+  try {
+    const user = await getProfile();
+    const ownerEl = document.querySelector('#collection-owner-name');
+    if (ownerEl && user) {
+      ownerEl.textContent = `${user.name} (${user.role})`;
+    }
+    await loadCollection();
+  } catch {
+    // 401 ditangani otomatis oleh apiFetch -> handleExpiredSession()
+  }
 });

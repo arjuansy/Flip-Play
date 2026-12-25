@@ -38,23 +38,12 @@ class MediaResource extends JsonResource
             'creator' => $this->whenLoaded('creator', fn () => $this->creator ? [
                 'id' => $this->creator->id,
                 'name' => $this->creator->name,
-                'email' => $this->creator->email,
                 'role' => $this->creator->role,
             ] : null),
             'pengguna' => $this->whenLoaded('penggunas', fn () => $this->penggunas->map(fn ($pengguna) => [
                 'id' => $pengguna->id,
                 'nama' => $pengguna->nama,
-                'email' => $pengguna->email,
             ])),
-            'users' => $this->whenLoaded('users', fn () => $this->users->map(fn ($user) => [
-                'id' => $user->id,
-                'name' => $user->name,
-                'email' => $user->email,
-                'role' => $user->role,
-                'saved_at' => $user->pivot?->created_at?->toISOString(),
-            ])),
-            'collection_count' => $this->whenLoaded('users', fn () => $this->users->count()),
-            'saved_at' => $this->whenPivotLoaded('media_user', fn () => $this->pivot->created_at?->toISOString()),
             'created_at' => $this->created_at?->toISOString(),
             'updated_at' => $this->updated_at?->toISOString(),
         ];

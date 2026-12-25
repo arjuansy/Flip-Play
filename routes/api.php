@@ -1,16 +1,17 @@
 <?php
 
 use App\Http\Controllers\AuthController;
-use App\Http\Controllers\CollectionController;
 use App\Http\Controllers\MediaController;
 use App\Http\Controllers\PeminjamanController;
 use App\Http\Controllers\PenggunaController;
 use Illuminate\Support\Facades\Route;
 
-// === Autentikasi JWT ===
+// === Autentikasi JWT (Rate-limited untuk mencegah brute-force & spam) ===
 Route::prefix('auth')->group(function () {
-    Route::post('register', [AuthController::class, 'register']);
-    Route::post('login', [AuthController::class, 'login']);
+    Route::middleware('throttle:10,1')->group(function () {
+        Route::post('register', [AuthController::class, 'register']);
+        Route::post('login', [AuthController::class, 'login']);
+    });
 
     Route::middleware('auth:api')->group(function () {
         Route::get('me', [AuthController::class, 'me']);
@@ -29,18 +30,17 @@ Route::middleware(['auth:api', 'role:creator,admin'])->group(function () {
     Route::delete('media/{media}', [MediaController::class, 'destroy']);
 });
 
-// === Koleksi Pribadi Akun User / Pengguna (Protected: semua role terautentikasi) ===
+// === Koleksi Pribadi & Endpoint Modul 4 (Dilindungi JWT) ===
 Route::middleware('auth:api')->group(function () {
-    Route::get('collections', [CollectionController::class, 'index']);
-    Route::post('collections', [CollectionController::class, 'store']);
-    Route::delete('collections/{media}', [CollectionController::class, 'destroy']);
-});
+    Route::get('koleksi', [PenggunaController::class, 'myCollection']);
+    Route::post('koleksi/{media}', [PenggunaController::class, 'attachMine']);
+    Route::delete('koleksi/{media}', [PenggunaController::class, 'detachMine']);
 
-// === Pengguna, Koleksi, & Peminjaman (Modul 4) ===
-Route::get('penggunas', [PenggunaController::class, 'index']);
-Route::post('penggunas', [PenggunaController::class, 'store']);
-Route::get('penggunas/{pengguna}', [PenggunaController::class, 'show']);
-Route::post('penggunas/{pengguna}/media/{media}', [PenggunaController::class, 'attach']);
-Route::delete('penggunas/{pengguna}/media/{media}', [PenggunaController::class, 'detach']);
-Route::post('peminjaman', [PeminjamanController::class, 'store']);
-Route::patch('peminjaman/{peminjaman}/kembali', [PeminjamanController::class, 'returnMedia']);
+    Route::get('penggunas', [PenggunaController::class, 'index']);
+    Route::post('penggunas', [PenggunaController::class, 'store']);
+    Route::get('penggunas/{pengguna}', [PenggunaController::class, 'show']);
+    Route::post('penggunas/{pengguna}/media/{media}', [PenggunaController::class, 'attach']);
+    Route::delete('penggunas/{pengguna}/media/{media}', [PenggunaController::class, 'detach']);
+    Route::post('peminjaman', [PeminjamanController::class, 'store']);
+    Route::patch('peminjaman/{peminjaman}/kembali', [PeminjamanController::class, 'returnMedia']);
+});

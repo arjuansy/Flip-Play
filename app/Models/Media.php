@@ -35,11 +35,6 @@ class Media extends Model
         return $this->belongsTo(User::class, 'creator_id');
     }
 
-    public function users(): BelongsToMany
-    {
-        return $this->belongsToMany(User::class, 'media_user')->withTimestamps();
-    }
-
     public function penggunas(): BelongsToMany
     {
         return $this->belongsToMany(Pengguna::class, 'media_pengguna');

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreMediaRequest;
 use App\Http\Resources\MediaResource;
 use App\Models\Media;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -17,6 +18,8 @@ class MediaController extends Controller
         $perPage = (int) $request->query('per_page', 12);
         $perPage = max(1, min($perPage, 50));
 
+        $relations = auth('api')->check() ? ['creator', 'penggunas'] : ['creator'];
+
         $query = Media::query()
             ->when($search, function ($q) use ($search) {
                 $q->where(function ($sub) use ($search) {
@@ -26,12 +29,8 @@ class MediaController extends Controller
                 });
             })
             ->when($jenis && $jenis !== 'Semua', fn ($q) => $q->where('jenis', $jenis))
-            ->with(['penggunas', 'creator', 'users'])
+            ->with($relations)
             ->latest('id');
-
-        if ($request->boolean('all')) {
-            return MediaResource::collection($query->get());
-        }
 
         return MediaResource::collection($query->paginate($perPage));
     }
@@ -50,18 +49,24 @@ class MediaController extends Controller
 
         $media = Media::create($data);
 
-        return (new MediaResource($media->load(['penggunas', 'creator', 'users'])))
+        return (new MediaResource($media->load(['penggunas', 'creator'])))
             ->response()
             ->setStatusCode(201);
     }
 
     public function show(Media $media)
     {
-        return new MediaResource($media->load(['penggunas', 'creator', 'users']));
+        $relations = auth('api')->check() ? ['creator', 'penggunas'] : ['creator'];
+
+        return new MediaResource($media->load($relations));
     }
 
     public function update(StoreMediaRequest $request, Media $media)
     {
+        if ($denied = $this->ensureCreatorOwnership($media)) {
+            return $denied;
+        }
+
         $data = $request->validated();
         unset($data['cover']);
 
@@ -74,11 +79,15 @@ class MediaController extends Controller
 
         $media->update($data);
 
-        return new MediaResource($media->fresh()->load(['penggunas', 'creator', 'users']));
+        return new MediaResource($media->fresh()->load(['penggunas', 'creator']));
     }
 
     public function destroy(Media $media)
     {
+        if ($denied = $this->ensureCreatorOwnership($media)) {
+            return $denied;
+        }
+
         if ($media->peminjamans()->exists()) {
             return response()->json([
                 'message' => 'Media memiliki riwayat peminjaman dan tidak dapat dihapus.',
@@ -94,5 +103,23 @@ class MediaController extends Controller
         return response()->json([
             'message' => 'Media berhasil dihapus.',
         ], 200);
+    }
+
+    private function ensureCreatorOwnership(Media $media): ?JsonResponse
+    {
+        $user = auth('api')->user();
+
+        if (
+            $user
+            && $user->role !== 'admin'
+            && $media->creator_id !== null
+            && (int) $media->creator_id !== (int) $user->id
+        ) {
+            return response()->json([
+                'message' => 'Akses ditolak. Anda hanya dapat mengubah atau menghapus konten milik Anda sendiri.',
+            ], 403);
+        }
+
+        return null;
     }
 }

@@ -118,15 +118,15 @@ function populateEditForm(item) {
 function updateStats(items) {
   const total = items.length;
   const withCover = items.filter((i) => Boolean(i.cover_url || i.file_url)).length;
-  const available = items.filter((i) => i.is_available).length;
+  const categories = new Set(items.map((i) => i.jenis).filter(Boolean)).size;
 
   const totalEl = document.querySelector('#stat-total');
   const coverEl = document.querySelector('#stat-with-cover');
-  const availEl = document.querySelector('#stat-available');
+  const categoriesEl = document.querySelector('#stat-categories');
 
   if (totalEl) totalEl.textContent = String(total);
   if (coverEl) coverEl.textContent = `${withCover}/${total}`;
-  if (availEl) availEl.textContent = `${available}/${total}`;
+  if (categoriesEl) categoriesEl.textContent = `${categories}/5`;
 }
 
 function renderStudioList(items) {

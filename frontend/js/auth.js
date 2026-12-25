@@ -109,9 +109,6 @@ export async function getProfile() {
     localStorage.setItem('userRole', result.user.role || 'user');
     localStorage.setItem('userName', result.user.name || '');
     localStorage.setItem('userEmail', result.user.email || '');
-    if (typeof result.user.collection_count === 'number') {
-      updateCollectionNavCount(result.user.collection_count);
-    }
   }
   return result?.user || null;
 }
@@ -134,16 +131,18 @@ export async function logout() {
 }
 
 /**
- * Route Guard untuk halaman khusus pengguna terautentikasi (misalnya Koleksi Saya):
+ * Route Guard untuk halaman Creator Studio:
  * - Belum login -> redirect ke login.html dengan pesan jelas
+ * - Role user -> redirect ke login.html dengan pesan akses terbatas creator/admin
  */
-export function guardAuthRoute(
-  message = 'Silakan masuk terlebih dahulu untuk membuka koleksi pribadimu.'
-) {
+export function guardAuthRoute() {
   const { isAuthenticated } = getAuthState();
 
   if (!isAuthenticated) {
-    sessionStorage.setItem('flipplay_auth_notice', message);
+    sessionStorage.setItem(
+      'flipplay_auth_notice',
+      'Silakan login terlebih dahulu untuk membuka koleksi pribadimu.'
+    );
     sessionStorage.setItem('flipplay_auth_notice_type', 'warning');
     window.location.replace('login.html?reason=unauthenticated');
     return false;
@@ -152,11 +151,6 @@ export function guardAuthRoute(
   return true;
 }
 
-/**
- * Route Guard untuk halaman Creator Studio:
- * - Belum login -> redirect ke login.html dengan pesan jelas
- * - Role user -> redirect ke login.html dengan pesan akses terbatas creator/admin
- */
 export function guardCreatorRoute() {
   const { isAuthenticated, isCreator, role } = getAuthState();
 
@@ -199,18 +193,11 @@ export function renderNavigation(activePage = 'home') {
   if (collectionMenuEl) {
     collectionMenuEl.classList.toggle('hidden', !isAuthenticated);
     collectionMenuEl.classList.toggle('active', activePage === 'collection');
-    if (activePage === 'collection') {
-      collectionMenuEl.setAttribute('aria-current', 'page');
-    }
   }
   if (mobileCollectionEl) {
     mobileCollectionEl.classList.toggle('hidden', !isAuthenticated);
     mobileCollectionEl.classList.toggle('active', activePage === 'collection');
-    if (activePage === 'collection') {
-      mobileCollectionEl.setAttribute('aria-current', 'page');
-    }
   }
-
   if (creatorMenuEl) {
     creatorMenuEl.classList.toggle('hidden', !isCreator);
     creatorMenuEl.classList.toggle('active', activePage === 'studio');
@@ -262,19 +249,6 @@ export function renderNavigation(activePage = 'home') {
   document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
     btn.addEventListener('click', toggleTheme);
   });
-}
-
-export function updateCollectionNavCount(count) {
-  const badgeEl = document.querySelector('#collection-nav-count');
-  if (!badgeEl) return;
-  const numericCount = Number(count) || 0;
-  if (numericCount > 0) {
-    badgeEl.textContent = String(numericCount);
-    badgeEl.classList.remove('hidden');
-  } else {
-    badgeEl.textContent = '';
-    badgeEl.classList.add('hidden');
-  }
 }
 
 export function consumeAuthNotice() {

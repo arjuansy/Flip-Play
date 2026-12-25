@@ -21,7 +21,7 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        $userDemo = $this->upsertAccount('user@flipplay.test', 'Raka Pratama', 'password123', 'user');
+        $this->upsertAccount('user@flipplay.test', 'Raka Pratama', 'password123', 'user');
         $creatorDemo = $this->upsertAccount('creator@flipplay.test', 'FlipPlay Official', 'password123', 'creator');
         $this->upsertAccount('admin@flipplay.test', 'Admin FlipPlay', 'password123', 'admin');
 
@@ -128,27 +128,19 @@ class DatabaseSeeder extends Seeder
             ],
         ];
 
-        $seededMedia = [];
+        $firstMedia = null;
         foreach ($catalog as $item) {
             $media = Media::updateOrCreate(
                 ['judul' => $item['judul']],
                 $item
             );
-            $seededMedia[$media->judul] = $media;
+            if (! $firstMedia) {
+                $firstMedia = $media;
+            }
         }
 
-        $firstMedia = $seededMedia['Interstellar'] ?? null;
         if ($firstMedia && ! $pengguna->media()->whereKey($firstMedia->id)->exists()) {
             $pengguna->media()->attach($firstMedia->id);
-        }
-
-        $defaultUserCollectionIds = collect(['Interstellar', 'Attack on Titan: The Final Chapters'])
-            ->map(fn (string $title) => $seededMedia[$title]->id ?? null)
-            ->filter()
-            ->all();
-
-        if ($defaultUserCollectionIds !== []) {
-            $userDemo->collection()->syncWithoutDetaching($defaultUserCollectionIds);
         }
     }
 

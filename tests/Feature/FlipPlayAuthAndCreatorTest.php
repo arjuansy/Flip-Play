@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Media;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -97,6 +98,57 @@ class FlipPlayAuthAndCreatorTest extends TestCase
             'judul' => 'Tanpa Token',
             'jenis' => 'Film',
         ])->assertUnauthorized();
+
+        $this->getJson('/api/penggunas')->assertUnauthorized();
+    }
+
+    public function test_public_media_catalog_hides_creator_email_and_pengguna_list(): void
+    {
+        $creator = $this->createUserWithRole('Creator Publik', 'rahasia@flipplay.test', 'creator');
+
+        Media::create([
+            'judul' => 'Konten Publik',
+            'jenis' => 'Film',
+            'creator_id' => $creator->id,
+        ]);
+
+        $response = $this->getJson('/api/media');
+
+        $response
+            ->assertOk()
+            ->assertJsonPath('data.0.creator.name', 'Creator Publik')
+            ->assertJsonMissingPath('data.0.creator.email')
+            ->assertJsonMissingPath('data.0.pengguna');
+    }
+
+    public function test_creator_cannot_modify_or_delete_other_creators_media_while_admin_can(): void
+    {
+        $creatorA = $this->createUserWithRole('Creator A', 'creator-a@flipplay.test', 'creator');
+        $creatorB = $this->createUserWithRole('Creator B', 'creator-b@flipplay.test', 'creator');
+        $admin = $this->createUserWithRole('Admin FlipPlay', 'admin-audit@flipplay.test', 'admin');
+
+        $media = Media::create([
+            'judul' => 'Karya Creator A',
+            'jenis' => 'Anime',
+            'creator_id' => $creatorA->id,
+        ]);
+
+        $tokenB = auth('api')->login($creatorB);
+
+        $this->withHeader('Authorization', "Bearer {$tokenB}")
+            ->patchJson("/api/media/{$media->id}", ['judul' => 'Dibajak Creator B'])
+            ->assertForbidden();
+
+        $this->withHeader('Authorization', "Bearer {$tokenB}")
+            ->deleteJson("/api/media/{$media->id}")
+            ->assertForbidden();
+
+        $adminToken = auth('api')->login($admin);
+
+        $this->withHeader('Authorization', "Bearer {$adminToken}")
+            ->patchJson("/api/media/{$media->id}", ['judul' => 'Disunting Admin'])
+            ->assertOk()
+            ->assertJsonPath('data.judul', 'Disunting Admin');
     }
 
     public function test_creator_can_crud_media_with_cover_upload_and_method_spoofing(): void
@@ -153,5 +205,40 @@ class FlipPlayAuthAndCreatorTest extends TestCase
             ->assertOk();
 
         $this->assertDatabaseMissing('media', ['id' => $mediaId]);
+    }
+
+    public function test_authenticated_user_can_manage_personal_collection(): void
+    {
+        $this->getJson('/api/koleksi')->assertUnauthorized();
+
+        $user = $this->createUserWithRole('Kolektor FlipPlay', 'kolektor@flipplay.test', 'user');
+        $token = auth('api')->login($user);
+
+        $media = Media::create([
+            'judul' => 'Spirited Away Koleksi',
+            'jenis' => 'Film',
+        ]);
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->postJson("/api/koleksi/{$media->id}")
+            ->assertCreated();
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->postJson("/api/koleksi/{$media->id}")
+            ->assertConflict();
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->getJson('/api/koleksi')
+            ->assertOk()
+            ->assertJsonPath('data.0.id', $media->id);
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->deleteJson("/api/koleksi/{$media->id}")
+            ->assertOk();
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->getJson('/api/koleksi')
+            ->assertOk()
+            ->assertJsonCount(0, 'data');
     }
 }

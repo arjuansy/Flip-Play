@@ -12,25 +12,25 @@ Header standar untuk request JSON:
 
 | Method | Endpoint | Auth | Role | Deskripsi |
 | --- | --- | --- | --- | --- |
-| `POST` | `/api/auth/register` | Tidak | Publik | Mendaftarkan akun pengguna baru; server otomatis menetapkan role `user` (tidak menerima field `role` dari client) dan mengembalikan token JWT + data user. |
-| `POST` | `/api/auth/login` | Tidak | Publik | Autentikasi email & password; mengembalikan token JWT flat (`message`, `user`, `token`). |
+| `POST` | `/api/auth/register` | Tidak *(rate-limited `10/menit`)* | Publik | Mendaftarkan akun pengguna baru; server otomatis menetapkan role `user` (tidak menerima field `role` dari client) dan mengembalikan token JWT + data user. |
+| `POST` | `/api/auth/login` | Tidak *(rate-limited `10/menit`)* | Publik | Autentikasi email & password; mengembalikan token JWT flat (`message`, `user`, `token`). |
 | `GET` | `/api/auth/me` | Ya (Bearer) | Semua role terautentikasi | Mengambil profil pengguna yang sedang aktif berdasarkan token JWT. |
 | `POST` | `/api/auth/logout` | Ya (Bearer) | Semua role terautentikasi | Mengakhiri sesi login dan meng-invalidate token JWT di server. |
-| `GET` | `/api/media` | Tidak | Publik | Menampilkan katalog konten FlipPlay dengan pagination (`?page=1&per_page=9`), pencarian (`?search=...`), dan filter jenis (`?jenis=Film\|Anime\|Drama\|Manga\|Light Novel`). |
-| `GET` | `/api/media/{media}` | Tidak | Publik | Menampilkan detail satu konten FlipPlay beserta metadata (`rating`, `status_rilis`, `studio_author`, `format_info`), URL cover (`cover_url`, `file_url`), data creator, dan koleksi pengguna. |
+| `GET` | `/api/media` | Tidak | Publik | Menampilkan katalog konten FlipPlay dengan pagination terukur (`?page=1&per_page=9`, maks 50), pencarian (`?search=...`), dan filter jenis (`?jenis=Film\|Anime\|Drama\|Manga\|Light Novel`) tanpa mengekspos email creator. |
+| `GET` | `/api/media/{media}` | Tidak | Publik | Menampilkan detail satu konten FlipPlay beserta metadata (`rating`, `status_rilis`, `studio_author`, `format_info`), URL cover (`cover_url`, `file_url`), dan nama/role creator (tanpa email). |
 | `POST` | `/api/media` | Ya (Bearer) | `creator`, `admin` | Menambahkan konten FlipPlay baru di Creator Studio; mendukung upload file cover gambar via `FormData` (`cover`). |
-| `PATCH` *(atau `POST` + `_method=PATCH`)* | `/api/media/{media}` | Ya (Bearer) | `creator`, `admin` | Mengubah metadata konten dan/atau mengganti file cover (gunakan `POST` + `_method=PATCH` saat mengirim `FormData`). |
-| `DELETE` | `/api/media/{media}` | Ya (Bearer) | `creator`, `admin` | Menghapus konten FlipPlay beserta file cover di storage (ditolak `409` jika memiliki riwayat peminjaman). |
-| `GET` | `/api/collections` | Ya (Bearer) | Semua role terautentikasi (`user`, `creator`, `admin`) | Menampilkan daftar koleksi pribadi akun yang sedang login; mendukung pencarian (`?search=...`) dan filter kategori (`?jenis=...`). |
-| `POST` | `/api/collections` | Ya (Bearer) | Semua role terautentikasi (`user`, `creator`, `admin`) | Menyimpan media ke koleksi pribadi akun (`attach` pada pivot `media_user`); menolak duplikat dengan `409 Conflict` dan input tidak valid dengan `422`. |
-| `DELETE` | `/api/collections/{media}` | Ya (Bearer) | Semua role terautentikasi (`user`, `creator`, `admin`) | Menghapus media dari koleksi pribadi akun (`detach` dari pivot `media_user`); mengembalikan `404` jika media tidak ada di koleksi. |
-| `GET` | `/api/penggunas` | Tidak | Publik | Menampilkan daftar pengguna beserta koleksi media dan riwayat peminjamannya. |
-| `POST` | `/api/penggunas` | Tidak | Publik | Menambahkan data pengguna baru. |
-| `GET` | `/api/penggunas/{pengguna}` | Tidak | Publik | Menampilkan detail satu pengguna beserta koleksi dan riwayat peminjaman. |
-| `POST` | `/api/penggunas/{pengguna}/media/{media}` | Tidak | Publik | Menambahkan media ke daftar koleksi pribadi pengguna. |
-| `DELETE` | `/api/penggunas/{pengguna}/media/{media}` | Tidak | Publik | Menghapus media dari daftar koleksi pribadi pengguna. |
-| `POST` | `/api/peminjaman` | Tidak | Publik | Meminjam media secara eksklusif (`is_available` berubah menjadi `false`). |
-| `PATCH` | `/api/peminjaman/{peminjaman}/kembali` | Tidak | Publik | Mengembalikan media yang sedang dipinjam (`is_available` kembali `true`). |
+| `PATCH` *(atau `POST` + `_method=PATCH`)* | `/api/media/{media}` | Ya (Bearer) | `creator` *(pemilik)*, `admin` | Mengubah metadata konten milik sendiri dan/atau mengganti file cover (gunakan `POST` + `_method=PATCH` saat mengirim `FormData`). |
+| `DELETE` | `/api/media/{media}` | Ya (Bearer) | `creator` *(pemilik)*, `admin` | Menghapus konten FlipPlay milik sendiri beserta file cover di storage (ditolak `403` jika bukan pemilik dan `409` jika memiliki riwayat peminjaman). |
+| `GET` | `/api/koleksi` | Ya (Bearer) | Semua role terautentikasi | Menampilkan daftar koleksi pribadi milik user yang sedang login (relasi `media_pengguna`). |
+| `POST` | `/api/koleksi/{media}` | Ya (Bearer) | Semua role terautentikasi | Menyimpan media ke koleksi pribadi user yang sedang login (`201`, atau `409` jika sudah tersimpan). |
+| `DELETE` | `/api/koleksi/{media}` | Ya (Bearer) | Semua role terautentikasi | Menghapus media dari koleksi pribadi user yang sedang login (`200`, atau `404` jika tidak ada). |
+| `GET` | `/api/penggunas` | Ya (Bearer) | Semua role terautentikasi | Menampilkan daftar pengguna beserta koleksi media dan riwayat peminjamannya. |
+| `POST` | `/api/penggunas` | Ya (Bearer) | Semua role terautentikasi | Menambahkan data pengguna baru. |
+| `GET` | `/api/penggunas/{pengguna}` | Ya (Bearer) | Semua role terautentikasi | Menampilkan detail satu pengguna beserta koleksi dan riwayat peminjaman. |
+| `POST` | `/api/penggunas/{pengguna}/media/{media}` | Ya (Bearer) | Semua role terautentikasi | Menambahkan media ke daftar koleksi pribadi pengguna. |
+| `DELETE` | `/api/penggunas/{pengguna}/media/{media}` | Ya (Bearer) | Semua role terautentikasi | Menghapus media dari daftar koleksi pribadi pengguna. |
+| `POST` | `/api/peminjaman` | Ya (Bearer) | Semua role terautentikasi | Meminjam media secara eksklusif (`is_available` berubah menjadi `false`). |
+| `PATCH` | `/api/peminjaman/{peminjaman}/kembali` | Ya (Bearer) | Semua role terautentikasi | Mengembalikan media yang sedang dipinjam (`is_available` kembali `true`). |
 
 ---
 
@@ -116,43 +116,6 @@ Header standar untuk request JSON:
 ### 4. `POST /api/media/{media}` dengan Method Spoofing (`_method=PATCH`)
 Karena PHP tidak mem-parsing `multipart/form-data` pada request HTTP `PATCH`, frontend mengirim request `POST` dengan field `_method=PATCH` di dalam `FormData`. Field `cover` bersifat opsional; jika tidak dikirim, file cover lama tetap dipertahankan.
 
-### 5. `POST /api/collections` (Simpan Media ke Koleksi Akun User)
-**Request (JSON + Header `Authorization: Bearer <token>`):**
-```json
-{
-  "media_id": 1
-}
-```
-**Response (`201 Created`):**
-```json
-{
-  "message": "Media berhasil ditambahkan ke koleksi.",
-  "data": {
-    "id": 1,
-    "judul": "Interstellar",
-    "jenis": "Film",
-    "genre": "Sci-Fi",
-    "tahun": 2014,
-    "collection_count": 1,
-    "saved_at": "2026-12-19T13:45:00.000000Z"
-  }
-}
-```
-Jika `media_id` sudah pernah disimpan oleh akun yang sama, server mengembalikan `409 Conflict`:
-```json
-{
-  "message": "Media sudah ada di koleksi."
-}
-```
-
-### 6. `DELETE /api/collections/{media}` (Hapus Media dari Koleksi Akun User)
-**Response (`200 OK`):**
-```json
-{
-  "message": "Media berhasil dihapus dari koleksi."
-}
-```
-
 ---
 
 ## Ringkasan Kode Status HTTP
@@ -164,5 +127,5 @@ Jika `media_id` sudah pernah disimpan oleh akun yang sama, server mengembalikan 
 | `401 Unauthorized` | Token tidak ada, tidak valid, atau kedaluwarsa | Akses `/api/auth/me` atau `POST /api/media` tanpa token valid; frontend otomatis mengalihkan ke `login.html`. |
 | `403 Forbidden` | Role tidak memiliki hak akses | Akun ber-role `user` mengirim request ke `POST/PATCH/DELETE /api/media`. |
 | `404 Not Found` | Resource tidak ditemukan | Mengakses `/api/media/999999`. |
-| `409 Conflict` | Konflik status data | Menambahkan media yang sama dua kali ke koleksi, menghapus media yang masih memiliki riwayat peminjaman, atau meminjam media yang sedang dipinjam. |
+| `409 Conflict` | Konflik status data | Menghapus media yang masih memiliki riwayat peminjaman, atau meminjam media yang sedang dipinjam. |
 | `422 Unprocessable Content` | Validasi input gagal | Judul kosong/duplikat, jenis tidak valid, rating di luar 0–10, email sudah terdaftar, atau format file cover bukan gambar. |
