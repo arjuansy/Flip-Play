@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 900" width="600" height="900">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1F2633"/>
+      <stop offset="100%" stop-color="#13161C"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="900" fill="url(#g)"/>
+  <rect x="28" y="28" width="544" height="844" fill="none" stroke="#E06D44" stroke-opacity="0.28" stroke-width="1.5"/>
+  <line x1="56" y1="118" x2="148" y2="118" stroke="#E06D44" stroke-width="3"/>
+  <text x="56" y="96" fill="#E06D44" font-family="system-ui, sans-serif" font-size="20" font-weight="600" letter-spacing="4">ANIME</text>
+  <text x="544" y="96" text-anchor="end" fill="#B8B0A2" font-family="system-ui, sans-serif" font-size="20" font-weight="500">2009</text>
+  <text x="56" y="356" fill="#F5F1E8" font-family="Georgia, serif" font-size="52" font-weight="400">Fullmetal</text>
+  <text x="56" y="422" fill="#F5F1E8" font-family="Georgia, serif" font-size="52" font-weight="400">Alchemist:</text>
+  <text x="56" y="488" fill="#F5F1E8" font-family="Georgia, serif" font-size="52" font-weight="400">Brotherhood</text>
+  <line x1="56" y1="680" x2="544" y2="680" stroke="#F5F1E8" stroke-opacity="0.14" stroke-width="1"/>
+  <text x="56" y="726" fill="#D5CEC2" font-family="system-ui, sans-serif" font-size="21" font-weight="500">Action Adventure</text>
+  <text x="56" y="762" fill="#9A9387" font-family="system-ui, sans-serif" font-size="18">Bones • Hiromu Arakawa</text>
+  <text x="56" y="826" fill="#9A9387" font-family="system-ui, sans-serif" font-size="17">64 Episode</text>
+  <text x="544" y="826" text-anchor="end" fill="#E06D44" font-family="system-ui, sans-serif" font-size="22" font-weight="600">★ 9.1</text>
+</svg>
