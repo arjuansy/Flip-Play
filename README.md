@@ -1,32 +1,60 @@
-# FlipPlay — Integrasi Frontend, Autentikasi JWT, Creator Studio & Dokumentasi (Modul 6)
+# FlipPlay — Platform Katalog Media Digital (Praktikum Pemrograman Web Modul 1–6)
 
-**FlipPlay** adalah platform katalog media digital (Film, Anime, Drama, Manga, dan Light Novel) yang mengintegrasikan **Laravel 12 REST API** dengan **Frontend JavaScript Murni (Vanilla ES Modules)**. Proyek ini melanjutkan fondasi API FlipPlay dari Modul 4–5 dan melengkapinya dengan autentikasi JWT di sisi klien, kontrol akses berbasis peran (RBAC), upload cover gambar via `FormData`, penanganan loading/error menyeluruh, dokumentasi API, serta Postman Collection.
+**FlipPlay** adalah aplikasi web katalog media digital lintas kategori (**Film, Anime, Drama, Manga, dan Light Novel**) yang dibangun menggunakan **Laravel 12 REST API** di sisi backend dan **Vanilla JavaScript (ES Modules)** di sisi frontend. Proyek ini mengintegrasikan autentikasi **JWT**, kontrol akses berbasis peran (**RBAC**), manajemen koleksi pribadi (**Modul 4**), unggah poster cover melalui `FormData` (**Creator Studio**), serta dokumentasi API dan pengujian otomatis PHPUnit.
 
----
+## Daftar Fitur & Cara Penggunaan
 
-## Teknologi yang Digunakan
+### 1. Katalog Media, 3D Spotlight, Pencarian, & Filter (`frontend/index.html`)
+- **Fitur**: Menampilkan 25 konten awal (masing-masing 5 judul untuk *Film*, *Anime*, *Drama*, *Manga*, dan *Light Novel*) dalam tampilan *3D Hero Deck*, *5-Item Spotlight Strip*, dan grid poster vertikal `2:3` lengkap dengan pagination, pencarian real-time, filter kategori, filter aura (*High Energy*, *Melancholy*, *Binge Mode*), serta modal detail konten.
+- **Cara penggunaan**:
+  1. Buka `http://127.0.0.1:5500/frontend/index.html`.
+  2. Ketik judul/genre pada kolom pencarian atau klik pill kategori/aura untuk menyaring katalog.
+  3. Klik poster mana saja untuk membuka modal detail berisi sinopsis, rating, studio/penulis, format/durasi, status rilis, dan tautan URL cover.
 
-- **Backend**: PHP 8.2+, Laravel 12, `php-open-source-saver/jwt-auth` (JWT Guard), Eloquent ORM, Laravel Storage (`public` disk), CORS middleware.
-- **Database**: MySQL (atau SQLite untuk pengembangan lokal cepat).
-- **Frontend**: HTML5 Semantik, CSS3 (Three-Layer Design Tokens: Primitive → Semantic → Component, Dark & Light Mode, Mobile-First Responsive), Vanilla JavaScript ES Modules (`fetch` terpusat via `apiFetch`).
-- **Pengujian & Dokumentasi**: PHPUnit Feature Tests, Postman Collection v2.1, `API.md`.
+### 2. Autentikasi JWT & RBAC (`frontend/register.html`, `frontend/login.html`)
+- **Fitur**: Registrasi akun baru (`role` otomatis dikunci ke `user` di server untuk mencegah *role escalation*), login berbasis token JWT yang disimpan di `localStorage`, *rate limiting* (`10 request/menit`), penanganan otomatis token kedaluwarsa (`401`), dan logout yang menonaktifkan token di server.
+- **Cara penggunaan**:
+  1. Klik **Daftar** untuk membuat akun baru (`role: user`), atau klik **Masuk** untuk login menggunakan akun demo.
+  2. Setelah login, nama dan badge role tampil di navbar, dan sesi tersimpan di **DevTools → Application → Local Storage** (`token`, `userRole`, `userName`, `userEmail`).
+  3. Klik **Keluar** untuk memanggil `POST /api/auth/logout` dan menghapus seluruh sesi di browser.
 
----
+### 3. Koleksi Pribadi — Relasi Many-to-Many Modul 4 (`frontend/koleksi.html`)
+- **Fitur**: Menyimpan dan menghapus judul favorit ke tabel pivot `media_pengguna` melalui endpoint terproteksi JWT (`/api/koleksi`), lengkap dengan filter kategori dan ringkasan jumlah tersimpan.
+- **Cara penggunaan**:
+  1. Login sebagai `user`, `creator`, atau `admin`.
+  2. Buka modal detail konten di katalog utama, lalu klik **Simpan ke koleksi**.
+  3. Buka menu **Koleksi saya** di navbar untuk melihat daftar tersimpan, memfilter per kategori, atau menghapus item dari koleksi.
+
+### 4. Creator Studio — CRUD Media & Upload Cover (`frontend/creator-studio.html`)
+- **Fitur**: Dashboard khusus role `creator` dan `admin` untuk menambah, mengedit, dan menghapus konten beserta unggah gambar poster (`JPG/JPEG/PNG/WEBP`, maks. 2 MB) ke `storage/app/public/covers/`. Dilindungi 3 lapis: menu tersembunyi bagi `user`, *Route Guard* + verifikasi ulang `/api/auth/me` di frontend, serta `RoleMiddleware` (`403`) + cek kepemilikan `creator_id` di backend.
+- **Cara penggunaan**:
+  1. Login menggunakan akun `creator@flipplay.test` (`password123`).
+  2. Klik menu **Creator Studio** di navbar.
+  3. Isi form konten dan pilih file poster cover, lalu klik **Publikasikan konten** (validasi `422` otomatis tampil per kolom jika input belum valid).
+  4. Gunakan tombol **Edit** (mengirim `POST` + `_method=PATCH` dengan `FormData`) atau **Hapus** (dengan modal konfirmasi) pada daftar konten di sisi kanan.
+
+### 5. Tema Dark & Light Mode + Responsif Mobile
+- **Fitur**: Pergantian tema gelap/terang berbasis 3 lapis *design tokens* CSS dan navigasi bawah khusus layar mobile.
+- **Cara penggunaan**: Klik ikon matahari/tema di pojok kanan navbar (atau tab **Tema** pada navigasi mobile).
 
 ## Akun Demo (Hasil Seeder)
 
-Setelah menjalankan `php artisan migrate --seed`, akun demo berikut siap digunakan untuk pengujian:
-
 | Role | Nama | Email | Password | Hak Akses |
 | --- | --- | --- | --- | --- |
-| `user` | Raka Pratama | `user@flipplay.test` | `password123` | Melihat katalog utama; menu Creator Studio disembunyikan & akses langsung dialihkan (Route Guard + 403 backend). |
-| `creator` | FlipPlay Official | `creator@flipplay.test` | `password123` | Melihat katalog + akses penuh **Creator Studio** (tambah konten, upload cover `FormData`, edit via `_method=PATCH`, hapus konten). |
-| `admin` | Admin FlipPlay | `admin@flipplay.test` | `password123` | Akses penuh katalog & Creator Studio. |
+| `user` | Raka Pratama | `user@flipplay.test` | `password123` | Katalog utama + **Koleksi saya**; menu Creator Studio disembunyikan & akses langsung ditolak (`Route Guard` + `403`). |
+| `creator` | FlipPlay Official | `creator@flipplay.test` | `password123` | Katalog + **Koleksi saya** + akses **Creator Studio** (tambah konten, upload cover, edit/hapus konten milik sendiri). |
+| `admin` | Admin FlipPlay | `admin@flipplay.test` | `password123` | Akses penuh katalog, koleksi, dan seluruh konten di Creator Studio. |
 
----
+## Teknologi yang Digunakan
 
-## Cara Instalasi & Menjalankan Backend (Laravel API)
+- **Backend**: PHP 8.2+, Laravel 12, `php-open-source-saver/jwt-auth` (JWT Guard), Eloquent ORM, Laravel Storage (`public` disk), CORS & Rate Limiting middleware.
+- **Database**: MySQL (Laragon / XAMPP) atau SQLite.
+- **Frontend**: HTML5 Semantik, CSS3 (*Three-Layer Design Tokens*, Dark & Light Mode, Responsive), Vanilla JavaScript ES Modules (`apiFetch`).
+- **Pengujian & Dokumentasi**: PHPUnit Feature Tests, Postman Collection v2.1, `API.md`.
 
+## Langkah Instalasi, Konfigurasi, & Menjalankan Proyek
+
+### 1. Menjalankan Backend (Laravel API)
 1. **Clone repository** dan masuk ke folder proyek:
    ```bash
    git clone https://github.com/arjuansy/Flip-Play.git
@@ -36,123 +64,84 @@ Setelah menjalankan `php artisan migrate --seed`, akun demo berikut siap digunak
    ```bash
    composer install
    ```
-3. **Salin file environment** (jangan pernah commit `.env` ke repository):
+3. **Salin file environment** (jangan pernah commit `.env`):
    ```bash
    cp .env.example .env
    ```
-4. **Sesuaikan konfigurasi database & CORS** di `.env`:
-   - Untuk MySQL lokal, buat database `flipplay` lalu isi `DB_DATABASE=flipplay`, `DB_USERNAME=root`, `DB_PASSWORD=...`.
-   - Atau gunakan SQLite cepat: ubah `DB_CONNECTION=sqlite` dan buat file `database/database.sqlite`.
-   - Pastikan `FRONTEND_URL` sesuai dengan alamat server frontend (default: `http://127.0.0.1:5500`).
+4. **Konfigurasi database & CORS di `.env`**:
+   - Nyalakan MySQL di Laragon/XAMPP, buat database `flipplay`, lalu atur:
+     ```env
+     DB_CONNECTION=mysql
+     DB_HOST=127.0.0.1
+     DB_PORT=3306
+     DB_DATABASE=flipplay
+     DB_USERNAME=root
+     DB_PASSWORD=
+     FRONTEND_URL=http://127.0.0.1:5500
+     ```
 5. **Generate App Key & JWT Secret**:
    ```bash
    php artisan key:generate
    php artisan jwt:secret
    ```
-6. **Jalankan migration, seeder akun demo, dan symbolic link storage**:
+6. **Jalankan migrasi, seeder (3 akun demo + 25 konten), dan symlink storage**:
    ```bash
    php artisan migrate --seed
    php artisan storage:link
    ```
-7. **Jalankan server backend Laravel**:
+7. **Jalankan server Laravel**:
    ```bash
    php artisan serve
    ```
-   Backend API akan aktif di `http://127.0.0.1:8000/api`.
+   API aktif di `http://127.0.0.1:8000/api`.
 
----
-
-## Cara Menjalankan Frontend (JavaScript Murni)
-
-1. **Konfigurasi Base URL API**:
-   - Buka `frontend/js/config.js`. Secara default `API_BASE_URL` mengarah ke `http://127.0.0.1:8000/api`.
-   - Jika menggunakan Vite atau environment terpisah, salin `frontend/.env.example` menjadi `frontend/.env` dan atur `VITE_API_BASE_URL`.
-2. **Jalankan server statis untuk folder `frontend/`** (wajib melalui HTTP server agar ES Modules & CORS bekerja):
-   - **Opsi A — VS Code Live Server**: Klik kanan `frontend/index.html` → **Open with Live Server** (berjalan di `http://127.0.0.1:5500`).
-   - **Opsi B — Python HTTP Server**:
+### 2. Menjalankan Frontend (Vanilla JS)
+1. Pastikan `API_BASE_URL` di `frontend/js/config.js` mengarah ke `http://127.0.0.1:8000/api`.
+2. Jalankan folder `frontend/` melalui HTTP server (agar ES Modules & CORS berjalan):
+   - **VS Code Live Server**: Klik kanan `frontend/index.html` → **Open with Live Server** (`http://127.0.0.1:5500/frontend/index.html`).
+   - **Python HTTP Server**:
      ```bash
      cd frontend
-     python3 -m http.server 5500
+     python -m http.server 5500
      ```
-     Lalu buka `http://127.0.0.1:5500/index.html` di browser.
-3. **Pastikan CORS sinkron**: Jika port frontend berbeda dari `5500` / `5173` / `3000` / `8080`, tambahkan origin tersebut ke `FRONTEND_URL` di `.env` lalu jalankan `php artisan config:clear`.
+3. Jika memakai port frontend selain `5500` / `5173` / `3000` / `8080`, sesuaikan `FRONTEND_URL` di `.env` lalu jalankan `php artisan config:clear`.
 
----
-
-## Struktur Folder
+## Struktur Folder Utama
 
 ```text
 Flip-Play/
-├── app/
-│   ├── Http/
-│   │   ├── Controllers/
-│   │   │   ├── AuthController.php        # Register, Login, Me, Logout (JWT)
-│   │   │   ├── MediaController.php       # CRUD Media + Upload Cover + Pagination
-│   │   │   ├── PeminjamanController.php  # Peminjaman & Pengembalian Eksklusif
-│   │   │   └── PenggunaController.php    # Koleksi Pengguna
-│   │   ├── Middleware/
-│   │   │   └── RoleMiddleware.php        # Proteksi RBAC (role:creator,admin)
-│   │   ├── Requests/
-│   │   │   └── StoreMediaRequest.php     # Validasi 422 POST & PATCH + Upload Image
-│   │   └── Resources/
-│   │       └── MediaResource.php         # Format JSON + cover_url & file_url
-│   └── Models/
-│       ├── User.php                      # Implements JWTSubject + role
-│       └── Media.php                     # Relasi creator, penggunas, peminjamans
-├── config/
-│   ├── auth.php                          # Guard api -> driver jwt
-│   └── cors.php                          # Konfigurasi CORS frontend <-> backend
+├── app/Http/
+│   ├── Controllers/          # AuthController, MediaController, PenggunaController, PeminjamanController
+│   ├── Middleware/           # RoleMiddleware (RBAC creator/admin)
+│   ├── Requests/             # RegisterRequest, LoginRequest, StoreMediaRequest, dll.
+│   └── Resources/            # MediaResource (cover_url), PenggunaResource, PeminjamanResource
+├── app/Models/               # User (JWTSubject), Media, Pengguna, Peminjaman
+├── bootstrap/app.php         # Registrasi rute API, alias middleware 'role', respon 401 JSON
+├── config/                   # auth.php (driver jwt), cors.php (allowed_origins)
 ├── database/
-│   ├── migrations/                       # Tabel users(+role), media(+cover_path,creator_id), dll.
-│   └── seeders/DatabaseSeeder.php        # Akun demo user/creator/admin & katalog awal
+│   ├── migrations/           # Skema users, media, penggunas, media_pengguna, peminjaman
+│   └── seeders/              # DatabaseSeeder (3 akun + 25 media) & assets/covers/
 ├── docs/
 │   └── FlipPlay_Modul6.postman_collection.json
 ├── frontend/
-│   ├── .env.example                      # Referensi VITE_API_BASE_URL
-│   ├── design-tokens.json                # Token desain W3C (3 lapis)
-│   ├── index.html                        # Halaman Utama Katalog FlipPlay
-│   ├── login.html                        # Halaman Login + Quick-Fill Akun Demo
-│   ├── register.html                     # Halaman Register + Pilihan Role
-│   ├── creator-studio.html               # Creator Studio (Route Guard + FormData CRUD)
-│   ├── css/
-│   │   ├── design-tokens.css             # Primitive -> Semantic -> Component CSS Vars
-│   │   └── styles.css                    # UI responsif, aksesibel, Dark/Light mode
-│   └── js/
-│       ├── config.js                     # Base URL API terpusat
-│       ├── api.js                        # Pembungkus apiFetch + global 401 handler
-│       ├── auth.js                       # Login, Register, Logout, Route Guard, Role Nav
-│       ├── ui.js                         # Anti-XSS, Toast, Error per field, Modal, Loading
-│       ├── home.js                       # Katalog utama, pencarian, filter, pagination
-│       └── studio.js                     # CRUD Creator Studio & upload FormData
-├── routes/api.php                        # Definisi seluruh rute REST API
-├── tests/Feature/
-│   ├── FlipPlayAuthAndCreatorTest.php    # Test JWT, RBAC 401/403, Upload & Method Spoofing
-│   └── FlipPlayLoanTest.php              # Test peminjaman eksklusif Modul 4
-├── API.md                                # Dokumentasi lengkap endpoint API
-├── .env.example                          # Template environment backend
-└── README.md                             # Panduan proyek ini
+│   ├── index.html            # Katalog utama, 3D Deck, Spotlight, pencarian & filter
+│   ├── koleksi.html          # Halaman Koleksi Saya (Modul 4)
+│   ├── creator-studio.html   # Creator Studio (CRUD + Upload FormData)
+│   ├── login.html            # Halaman Login
+│   ├── register.html         # Halaman Registrasi (role terkunci ke user)
+│   ├── css/                  # design-tokens.css & styles.css
+│   └── js/                   # config.js, api.js, auth.js, ui.js, home.js, collection.js, studio.js
+├── routes/api.php            # Definisi endpoint REST API + throttle + auth:api + role
+├── tests/Feature/            # FlipPlayAuthAndCreatorTest & FlipPlayLoanTest
+├── API.md                    # Dokumentasi lengkap seluruh endpoint API
+└── README.md                 # Panduan proyek ini
 ```
 
----
+## Dokumentasi API & Pengujian
 
-## Dokumentasi API & Pengujian Postman
-
-- Dokumentasi lengkap tabel endpoint (**Method, Endpoint, Auth, Role, Deskripsi**) tersedia di **[API.md](API.md)**.
+- Daftar lengkap endpoint (**Method, URL, Auth, Role, Contoh Request/Response**) tersedia di **[API.md](API.md)**.
 - File Postman Collection siap impor tersedia di **[docs/FlipPlay_Modul6.postman_collection.json](docs/FlipPlay_Modul6.postman_collection.json)**.
-- Jalankan pengujian otomatis backend dengan:
+- Jalankan pengujian otomatis PHPUnit dengan:
   ```bash
   php artisan test
   ```
-
----
-
-## Deploy Readiness Checklist (Production)
-
-- [x] `APP_ENV=production` dan `APP_DEBUG=false` dikonfigurasi di environment server (Railway).
-- [x] `APP_KEY` dan `JWT_SECRET` di-generate ulang khusus untuk production.
-- [x] Database production terpisah & `php artisan migrate --force` dijalankan via shell.
-- [x] Persistent Volume Railway dipasang di `/app/storage/app/public` diikuti `php artisan storage:link`.
-- [x] Logging diarahkan ke `LOG_CHANNEL=stderr` dengan `LOG_STDERR_FORMATTER=\Monolog\Formatter\JsonFormatter`.
-- [x] `FRONTEND_URL` / `allowed_origins` di `config/cors.php` diperbarui ke domain `*.vercel.app`.
-- [x] Base URL API frontend diarahkan ke domain backend `*.up.railway.app`.
-- [x] `.env` tercantum di `.gitignore` dan tidak pernah ter-commit ke GitHub.
