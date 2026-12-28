@@ -1,4 +1,4 @@
-# FlipPlay — Platform Katalog Media Digital (Praktikum Pemrograman Web Modul 1–6)
+# FlipPlay — Platform Katalog Media Digital (Praktikum Pemrograman Web Modul 1–6 & UAP)
 
 **FlipPlay** adalah aplikasi web katalog media digital lintas kategori (**Film, Anime, Drama, Manga, dan Light Novel**) yang dibangun menggunakan **Laravel 12 REST API** di sisi backend dan **Vanilla JavaScript (ES Modules)** di sisi frontend. Proyek ini mengintegrasikan autentikasi **JWT**, kontrol akses berbasis peran (**RBAC**), **CRUD Rating Media** (skala bilangan bulat `1–5` khusus pemilik), manajemen koleksi pribadi (**Modul 4**), unggah poster cover melalui `FormData` (**Creator Studio**), serta dokumentasi API dan pengujian otomatis PHPUnit.
 
@@ -9,19 +9,19 @@
 - **Cara penggunaan**:
   1. Buka `http://127.0.0.1:5500/frontend/index.html`.
   2. Ketik judul/genre pada kolom pencarian atau klik pill kategori/aura untuk menyaring katalog.
-  3. Klik poster mana saja untuk membuka modal detail berisi sinopsis, studio/penulis, format/durasi, status rilis, dan tautan URL cover.
+  3. Klik poster mana saja untuk membuka modal detail berisi sinopsis, studio/penulis, format/durasi, status rilis, tautan URL cover, serta panel rating pribadi.
 
 ### 2. Rating Media Pengguna — Create, Read, Update, Delete (`frontend/index.html` & `frontend/koleksi.html`)
 - **Aturan Bisnis & Teknis**:
-  - Nilai rating hanya menerima **bilangan bulat `1–5`**: `1` (*Sangat Buruk*), `2` (*Buruk*), `3` (*Cukup*), `4` (*Baik*), dan `5` (*Sangat Baik*). Input di luar ketentuan (`< 1`, `> 5`, desimal, non-angka) ditolak `422`.
-  - Setiap pengguna hanya boleh memberikan **satu rating per media** (`unique(user_id, media_id)` di tabel `media_ratings`, duplikat ditolak `409`).
-  - Identitas pengguna diambil otomatis dari token JWT (`auth:api`), dan pengguna **hanya dapat melihat, mengubah, serta menghapus rating miliknya sendiri** (`403` jika mencoba mengakses rating milik pengguna lain).
-  - Tidak ada perhitungan rata-rata, statistik, maupun peringkat media.
+  - Nilai rating hanya menerima **bilangan bulat `1–5`**: `1` (*Sangat Buruk*), `2` (*Buruk*), `3` (*Cukup*), `4` (*Baik*), dan `5` (*Sangat Baik*). Input tidak valid (`< 1`, `> 5`, desimal, atau non-angka) ditolak dengan `422 Unprocessable Content`.
+  - Setiap pengguna hanya boleh memberikan **satu rating untuk satu media** (`unique(user_id, media_id)` di tabel `media_ratings`; penambahan duplikat ditolak dengan `409 Conflict`).
+  - Identitas pengguna diambil otomatis dari token JWT (`auth:api`), dan pengguna **hanya dapat melihat, mengubah, serta menghapus rating miliknya sendiri** (`403 Forbidden` jika mencoba mengakses rating milik pengguna lain).
+  - Seluruh operasi rating berjalan melalui REST API yang terhubung ke frontend tanpa perhitungan rata-rata, statistik, maupun peringkat media, dan penghapusan menggunakan *hard delete*.
 - **Cara penggunaan**:
   1. Login menggunakan akun `user`, `creator`, atau `admin`.
   2. Klik poster media mana saja di katalog (`index.html`) untuk membuka modal detail, lalu gulir ke bagian **Rating saya**.
-  3. Pilih nilai **1–5** (*Sangat Buruk* hingga *Sangat Baik*), tulis ulasan opsional, lalu klik **Kirim rating**.
-  4. Untuk mengubah atau menghapus rating, buka kembali modal detail media tersebut lalu klik **Perbarui rating** / **Hapus rating**, atau buka menu **Koleksi saya → tab Rating saya** (`koleksi.html`) untuk melihat, mengubah, dan menghapus daftar rating milikmu.
+  3. Pilih nilai **1–5** (*Sangat Buruk* hingga *Sangat Baik*), tulis ulasan singkat (opsional), lalu klik **Kirim rating**. Badge rating pribadi (`★ X/5`) langsung muncul pada kartu media tersebut.
+  4. Untuk mengubah atau menghapus rating, buka kembali modal detail media tersebut lalu klik **Perbarui rating** / **Hapus rating**, atau buka menu **Koleksi saya → tab Rating saya** (`koleksi.html`) untuk mengelola seluruh rating yang pernah kamu berikan.
 
 ### 3. Autentikasi JWT & RBAC (`frontend/register.html`, `frontend/login.html`)
 - **Fitur**: Registrasi akun baru (`role` otomatis dikunci ke `user` di server untuk mencegah *role escalation*), login berbasis token JWT yang disimpan di `localStorage`, *rate limiting* (`10 request/menit`), penanganan otomatis token kedaluwarsa (`401`), dan logout yang menonaktifkan token di server.
@@ -81,16 +81,16 @@
    cp .env.example .env
    ```
 4. **Konfigurasi database & CORS di `.env`**:
-   - Nyalakan MySQL di Laragon/XAMPP, buat database `flipplay`, lalu atur:
-     ```env
-     DB_CONNECTION=mysql
-     DB_HOST=127.0.0.1
-     DB_PORT=3306
-     DB_DATABASE=flipplay
-     DB_USERNAME=root
-     DB_PASSWORD=
-     FRONTEND_URL=http://127.0.0.1:5500
-     ```
+   Nyalakan MySQL di Laragon/XAMPP, buat database `flipplay`, lalu atur:
+   ```env
+   DB_CONNECTION=mysql
+   DB_HOST=127.0.0.1
+   DB_PORT=3306
+   DB_DATABASE=flipplay
+   DB_USERNAME=root
+   DB_PASSWORD=
+   FRONTEND_URL=http://127.0.0.1:5500
+   ```
 5. **Generate App Key & JWT Secret**:
    ```bash
    php artisan key:generate
@@ -138,7 +138,7 @@ Flip-Play/
 ├── frontend/
 │   ├── index.html            # Katalog utama, 3D Deck, Spotlight, modal detail & CRUD Rating media (1-5)
 │   ├── koleksi.html          # Halaman Koleksi Saya & tab Rating Saya (ubah/hapus rating milik sendiri)
-│   ├── creator-studio.html   # Creator Studio (CRUD + Upload FormData)
+│   ├── creator-studio.html   # Creator Studio (CRUD Media + Upload FormData)
 │   ├── login.html            # Halaman Login
 │   ├── register.html         # Halaman Registrasi (role terkunci ke user)
 │   ├── css/                  # design-tokens.css & styles.css
@@ -151,8 +151,8 @@ Flip-Play/
 
 ## Dokumentasi API & Pengujian
 
-- Daftar lengkap endpoint (**Method, URL, Auth, Role, Contoh Request/Response**) tersedia di **[API.md](API.md)**.
-- File Postman Collection siap impor tersedia di **[docs/FlipPlay_Modul6.postman_collection.json](docs/FlipPlay_Modul6.postman_collection.json)**.
+- Daftar lengkap endpoint (**Method, URL, Auth, Role, Contoh Request/Response**) tersedia di **[API.md](https://www.google.com/search?q=API.md)**.
+- File Postman Collection siap impor tersedia di **[docs/FlipPlay\_Modul6.postman\_collection.json](https://www.google.com/search?q=docs%2FFlipPlay_Modul6.postman_collection.json)**.
 - Jalankan pengujian otomatis PHPUnit dengan:
   ```bash
   php artisan test
