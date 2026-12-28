@@ -1,9 +1,31 @@
 import { apiFetch } from './api.js';
 import { getAuthState, renderNavigation } from './auth.js';
-import { escapeHtml, safeMediaUrl, setButtonLoading, showToast } from './ui.js';
+import { escapeHtml, safeMediaUrl, setButtonLoading, showConfirmModal, showToast } from './ui.js';
 
 let currentPage = 1;
 let savedMediaIds = new Set();
+let myRatingsMap = new Map();
+
+const RATING_SCALE = [
+  { value: 1, label: 'Sangat Buruk' },
+  { value: 2, label: 'Buruk' },
+  { value: 3, label: 'Cukup' },
+  { value: 4, label: 'Baik' },
+  { value: 5, label: 'Sangat Baik' },
+];
+
+function getScoreLabel(score) {
+  const found = RATING_SCALE.find((entry) => entry.value === Number(score));
+  return found ? found.label : '';
+}
+
+function renderMyRatingBadge(mediaId) {
+  const myRating = myRatingsMap.get(Number(mediaId));
+  if (!myRating) return '';
+  const score = Number(myRating.score);
+  const label = myRating.score_label || getScoreLabel(score);
+  return `<span class="rating-inline" aria-label="Rating saya ${score} dari 5 (${escapeHtml(label)})">★ ${score}/5</span>`;
+}
 
 async function syncSavedCollection() {
   const { isAuthenticated } = getAuthState();
@@ -19,6 +41,22 @@ async function syncSavedCollection() {
     savedMediaIds = new Set();
   }
 }
+
+async function syncMyRatings() {
+  const { isAuthenticated } = getAuthState();
+  if (!isAuthenticated) {
+    myRatingsMap = new Map();
+    return;
+  }
+  try {
+    const result = await apiFetch('/ratings', { skipAuthRedirect: true });
+    const ratings = Array.isArray(result?.data) ? result.data : [];
+    myRatingsMap = new Map(ratings.map((r) => [Number(r.media_id), r]));
+  } catch {
+    myRatingsMap = new Map();
+  }
+}
+
 let currentSearch = '';
 let currentJenis = 'Semua';
 let currentAura = 'all';
@@ -42,6 +80,19 @@ function getItemAura(item) {
     return 'melancholy';
   }
   return 'binge-mode';
+}
+
+function formatRatingDate(isoString) {
+  if (!isoString) return '';
+  try {
+    return new Intl.DateTimeFormat('id-ID', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    }).format(new Date(isoString));
+  } catch {
+    return '';
+  }
 }
 
 function renderSkeletons(gridEl) {
@@ -97,7 +148,7 @@ function renderHeroDeck(items) {
   deckEl.innerHTML = featured
     .map((item, idx) => {
       const metaBits = [item.jenis || 'Media', item.tahun || ''].filter(Boolean);
-      const ratingBit = item.rating != null ? `<span class="rating-inline">★ ${Number(item.rating).toFixed(1)}</span>` : '';
+      const ratingBit = renderMyRatingBadge(item.id);
       return `
         <button type="button" class="deck-card ${positions[idx]}" data-deck-index="${idx}" aria-label="Lihat detail ${escapeHtml(item.judul)}">
           ${renderCover(item)}
@@ -133,7 +184,7 @@ function renderPerspectiveStrip(items) {
 
   stripEl.innerHTML = showcase
     .map((item, idx) => {
-      const ratingBit = item.rating != null ? `<span class="rating-inline">★ ${Number(item.rating).toFixed(1)}</span>` : '';
+      const ratingBit = renderMyRatingBadge(item.id);
       return `
         <button type="button" class="stage-tile" data-stage-index="${idx}" aria-label="Sorotan ${escapeHtml(item.judul)}">
           ${renderCover(item)}
@@ -155,6 +206,221 @@ function renderPerspectiveStrip(items) {
       if (showcase[idx]) openDetailModal(showcase[idx]);
     });
   });
+}
+
+function renderScorePickerButtons(selectedScore = 0) {
+  return RATING_SCALE.map(({ value, label }) => {
+    const isActive = value === Number(selectedScore);
+    return `
+      <button type="button" class="rating-score-btn${isActive ? ' active' : ''}" data-score-value="${value}" aria-pressed="${isActive ? 'true' : 'false'}">
+        <span class="rating-score-num">${value}</span>
+        <span class="rating-score-text">${escapeHtml(label)}</span>
+      </button>
+    `;
+  }).join('');
+}
+
+function initModalRatingSection(backdrop, item) {
+  const container = backdrop.querySelector('#modal-rating-section');
+  const specRatingEl = backdrop.querySelector('#detail-spec-my-rating');
+  if (!container) return;
+
+  const { isAuthenticated } = getAuthState();
+
+  const updateSpecRating = (ratingObj) => {
+    if (!specRatingEl) return;
+    if (!isAuthenticated) {
+      specRatingEl.textContent = 'Masuk untuk menilai';
+      return;
+    }
+    if (!ratingObj) {
+      specRatingEl.textContent = 'Belum dinilai';
+      return;
+    }
+    const label = ratingObj.score_label || getScoreLabel(ratingObj.score);
+    specRatingEl.textContent = `★ ${Number(ratingObj.score)} / 5 (${label})`;
+  };
+
+  if (!isAuthenticated) {
+    updateSpecRating(null);
+    container.innerHTML = `
+      <div class="rating-section-head">
+        <h3 class="rating-section-title">Rating saya</h3>
+      </div>
+      <div class="role-notice-box rating-guest-box">
+        <span>Masuk terlebih dahulu untuk memberi, melihat, mengubah, atau menghapus rating milikmu (skala 1–5).</span>
+        <a href="login.html">Masuk sekarang</a>
+      </div>
+    `;
+    return;
+  }
+
+  let myRating = null;
+  let selectedScore = 0;
+
+  const refreshVisibleCards = () => {
+    if (currentPage === 1 && !currentSearch.trim() && currentJenis === 'Semua') {
+      renderHeroDeck(cachedItems);
+      renderPerspectiveStrip(cachedItems);
+    }
+    renderCatalogGrid();
+  };
+
+  const renderSection = () => {
+    updateSpecRating(myRating);
+    const selectedText = selectedScore
+      ? `★ ${selectedScore} / 5 (${getScoreLabel(selectedScore)})`
+      : 'Pilih nilai 1–5';
+
+    const existingCard = myRating
+      ? `
+        <div class="rating-card is-mine">
+          <div class="rating-card-head">
+            <div class="rating-card-author">
+              <strong>Rating tersimpan milikmu</strong>
+              <span class="rating-mine-tag">${escapeHtml(myRating.score_label || getScoreLabel(myRating.score))}</span>
+            </div>
+            <span class="rating-inline">★ ${Number(myRating.score)} / 5</span>
+          </div>
+          ${myRating.review ? `<p class="rating-card-review">${escapeHtml(myRating.review)}</p>` : ''}
+          ${myRating.updated_at ? `<span class="rating-card-date">Diperbarui ${escapeHtml(formatRatingDate(myRating.updated_at))}</span>` : ''}
+        </div>
+      `
+      : '<p class="form-helper" style="margin:0;">Kamu belum memberikan rating untuk media ini.</p>';
+
+    container.innerHTML = `
+      <div class="rating-section-head">
+        <h3 class="rating-section-title">Rating saya</h3>
+        <a href="koleksi.html#ratings" class="form-helper" style="text-decoration:underline;color:var(--text-secondary);">Lihat semua rating saya</a>
+      </div>
+      ${existingCard}
+      <form id="media-rating-form" class="rating-form">
+        <div class="rating-form-header">
+          <span class="form-label">${myRating ? 'Ubah rating milikmu' : 'Berikan rating (1–5)'}</span>
+          <span id="rating-selected-label" class="rating-selected-label">${escapeHtml(selectedText)}</span>
+        </div>
+        <div class="rating-picker" role="group" aria-label="Pilih nilai rating 1 sampai 5">
+          ${renderScorePickerButtons(selectedScore)}
+        </div>
+        <div class="form-field">
+          <label class="form-label" for="rating-review-input">Ulasan singkat (opsional)</label>
+          <textarea id="rating-review-input" class="form-textarea rating-review-input" maxlength="500" rows="2" placeholder="Tulis kesan singkatmu tentang judul ini...">${escapeHtml(myRating?.review || '')}</textarea>
+        </div>
+        <div class="rating-form-actions">
+          <button type="submit" id="rating-submit-btn" class="btn btn-primary">
+            ${myRating ? 'Perbarui rating' : 'Kirim rating'}
+          </button>
+          ${
+            myRating
+              ? '<button type="button" id="rating-delete-btn" class="btn btn-danger">Hapus rating</button>'
+              : ''
+          }
+        </div>
+      </form>
+    `;
+
+    container.querySelectorAll('[data-score-value]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        selectedScore = Number(btn.dataset.scoreValue);
+        container.querySelectorAll('[data-score-value]').forEach((other) => {
+          const isMatch = Number(other.dataset.scoreValue) === selectedScore;
+          other.classList.toggle('active', isMatch);
+          other.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
+        });
+        const label = container.querySelector('#rating-selected-label');
+        if (label) label.textContent = `★ ${selectedScore} / 5 (${getScoreLabel(selectedScore)})`;
+      });
+    });
+
+    const form = container.querySelector('#media-rating-form');
+    form?.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (!Number.isInteger(selectedScore) || selectedScore < 1 || selectedScore > 5) {
+        showToast('Pilih nilai rating bilangan bulat dari 1 (Sangat Buruk) sampai 5 (Sangat Baik).', 'warning');
+        return;
+      }
+
+      const submitBtn = container.querySelector('#rating-submit-btn');
+      const reviewInput = container.querySelector('#rating-review-input');
+      const reviewVal = reviewInput ? reviewInput.value.trim() : '';
+      const isEdit = Boolean(myRating);
+
+      setButtonLoading(submitBtn, true, isEdit ? 'Memperbarui...' : 'Menyimpan...');
+      try {
+        const res = await apiFetch(`/media/${item.id}/ratings`, {
+          method: isEdit ? 'PATCH' : 'POST',
+          body: JSON.stringify({ score: selectedScore, review: reviewVal || null }),
+        });
+        if (res?.data) {
+          myRatingsMap.set(Number(item.id), res.data);
+        }
+        showToast(
+          isEdit ? `Rating untuk "${item.judul}" berhasil diperbarui.` : `Rating untuk "${item.judul}" berhasil disimpan.`,
+          'success'
+        );
+        await fetchMyMediaRating();
+        refreshVisibleCards();
+      } catch (error) {
+        if (error.status !== 401) {
+          showToast(error.message || 'Gagal menyimpan rating.', 'error');
+        }
+      } finally {
+        setButtonLoading(submitBtn, false);
+      }
+    });
+
+    const deleteBtn = container.querySelector('#rating-delete-btn');
+    deleteBtn?.addEventListener('click', async () => {
+      const confirmed = await showConfirmModal({
+        title: 'Hapus rating?',
+        message: `Rating milikmu untuk "${item.judul}" akan dihapus secara permanen.`,
+        confirmText: 'Ya, hapus rating',
+        danger: true,
+      });
+      if (!confirmed) return;
+
+      setButtonLoading(deleteBtn, true, 'Menghapus...');
+      try {
+        await apiFetch(`/media/${item.id}/ratings`, { method: 'DELETE' });
+        myRatingsMap.delete(Number(item.id));
+        showToast(`Rating untuk "${item.judul}" berhasil dihapus.`, 'success');
+        selectedScore = 0;
+        await fetchMyMediaRating();
+        refreshVisibleCards();
+      } catch (error) {
+        if (error.status !== 401) {
+          showToast(error.message || 'Gagal menghapus rating.', 'error');
+        }
+      } finally {
+        setButtonLoading(deleteBtn, false);
+      }
+    });
+  };
+
+  const fetchMyMediaRating = async () => {
+    try {
+      const res = await apiFetch(`/media/${item.id}/ratings`);
+      myRating = res?.my_rating || (Array.isArray(res?.data) ? res.data[0] || null : null);
+      if (myRating) {
+        myRatingsMap.set(Number(item.id), myRating);
+      } else {
+        myRatingsMap.delete(Number(item.id));
+      }
+      selectedScore = myRating ? Number(myRating.score) : 0;
+      renderSection();
+    } catch (error) {
+      if (error.status !== 401) {
+        container.innerHTML = `
+          <div class="rating-section-head">
+            <h3 class="rating-section-title">Rating saya</h3>
+          </div>
+          <p class="form-helper" style="margin:0;">Gagal memuat rating: ${escapeHtml(error.message)}</p>
+        `;
+      }
+    }
+  };
+
+  fetchMyMediaRating();
 }
 
 function openDetailModal(item) {
@@ -191,8 +457,8 @@ function openDetailModal(item) {
           </div>
           <div class="detail-spec-grid">
             <div class="detail-spec-item">
-              <span class="detail-spec-label">Rating</span>
-              <strong class="detail-spec-value">${item.rating != null ? `★ ${Number(item.rating).toFixed(1)} / 10` : 'Belum dinilai'}</strong>
+              <span class="detail-spec-label">Rating saya</span>
+              <strong id="detail-spec-my-rating" class="detail-spec-value">Memuat...</strong>
             </div>
             <div class="detail-spec-item">
               <span class="detail-spec-label">Status rilis</span>
@@ -215,6 +481,11 @@ function openDetailModal(item) {
           </p>
         </div>
       </div>
+
+      <section id="modal-rating-section" class="rating-section" aria-label="Rating pribadi untuk media ini">
+        <p class="form-helper" style="margin:0;">Memuat rating pribadimu...</p>
+      </section>
+
       <div class="modal-actions">
         <button type="button" id="modal-toggle-collection-btn" class="btn ${savedMediaIds.has(item.id) ? 'btn-danger' : 'btn-secondary'}">
           ${savedMediaIds.has(item.id) ? 'Hapus dari koleksi' : 'Simpan ke koleksi'}
@@ -241,6 +512,7 @@ function openDetailModal(item) {
     if (e.target === backdrop) close();
   });
   backdrop.querySelectorAll('[data-close]').forEach((btn) => btn.addEventListener('click', close));
+
   const toggleColBtn = backdrop.querySelector('#modal-toggle-collection-btn');
   toggleColBtn?.addEventListener('click', async () => {
     const { isAuthenticated } = getAuthState();
@@ -276,8 +548,11 @@ function openDetailModal(item) {
       setButtonLoading(toggleColBtn, false);
     }
   });
+
   document.addEventListener('keydown', onKey);
   document.body.appendChild(backdrop);
+
+  initModalRatingSection(backdrop, item);
 }
 
 function renderPagination(meta) {
@@ -345,7 +620,8 @@ function renderCatalogGrid() {
         pill.classList.toggle('active', pill.dataset.aura === 'all');
       });
       syncSavedCollection();
-  loadCatalog(1);
+      syncMyRatings();
+      loadCatalog(1);
     });
     renderPagination(null);
     return;
@@ -355,9 +631,7 @@ function renderCatalogGrid() {
     .map((item, index) => {
       const auraKey = getItemAura(item);
       const auraLabel = AURA_LABELS[auraKey] || 'Binge Mode';
-      const ratingInline = item.rating != null
-        ? `<span class="rating-inline" aria-label="Rating ${Number(item.rating).toFixed(1)}">★ ${Number(item.rating).toFixed(1)}</span>`
-        : '';
+      const ratingInline = renderMyRatingBadge(item.id);
       return `
         <article class="poster-card" data-detail-index="${index}" tabindex="0" role="button" aria-label="Lihat detail ${escapeHtml(item.judul)}">
           <div class="media-cover">
@@ -446,7 +720,7 @@ export async function loadCatalog(page = 1) {
   }
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
   renderNavigation('home');
 
   const { isCreator, isAuthenticated } = getAuthState();
@@ -496,5 +770,6 @@ document.addEventListener('DOMContentLoaded', () => {
     showToast(`Terima kasih, ${name}. Usulan karya berhasil dikirim ke kurator FlipPlay.`, 'success');
   });
 
+  await Promise.all([syncSavedCollection(), syncMyRatings()]);
   loadCatalog(1);
 });

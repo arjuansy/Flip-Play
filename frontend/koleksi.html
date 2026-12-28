@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Koleksi Saya — FlipPlay</title>
+  <title>Koleksi &amp; Rating Saya — FlipPlay</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -45,11 +45,11 @@
   </header>
 
   <main class="container page-main">
-    <section class="studio-header" aria-label="Ringkasan koleksi pribadi">
+    <section class="studio-header" aria-label="Ringkasan koleksi dan rating pribadi">
       <div>
-        <h1 class="section-title" style="font-size:clamp(2rem,3.5vw,2.8rem);margin-bottom:var(--space-2);">Koleksi saya</h1>
+        <h1 class="section-title" style="font-size:clamp(2rem,3.5vw,2.8rem);margin-bottom:var(--space-2);">Koleksi &amp; rating saya</h1>
         <p class="form-helper" style="margin:0;">
-          Daftar simpanan pribadi milik <strong id="collection-owner-name" style="color:var(--text-primary);">Pengguna</strong> yang tersimpan di database FlipPlay.
+          Daftar simpanan dan riwayat rating milik <strong id="collection-owner-name" style="color:var(--text-primary);">Pengguna</strong> di database FlipPlay.
         </p>
       </div>
 
@@ -67,20 +67,39 @@
 
     <div id="collection-alert" class="alert hidden" role="alert" aria-live="polite"></div>
 
-    <div class="catalog-toolbar" role="region" aria-label="Filter koleksi">
-      <div class="filter-bar" role="tablist" aria-label="Filter kategori koleksi">
-        <button type="button" class="filter-pill active" data-col-jenis="Semua">Semua</button>
-        <button type="button" class="filter-pill" data-col-jenis="Film">Film</button>
-        <button type="button" class="filter-pill" data-col-jenis="Anime">Anime</button>
-        <button type="button" class="filter-pill" data-col-jenis="Drama">Drama</button>
-        <button type="button" class="filter-pill" data-col-jenis="Manga">Manga</button>
-        <button type="button" class="filter-pill" data-col-jenis="Light Novel">Light Novel</button>
-      </div>
-      <a href="index.html" class="btn btn-secondary">Jelajahi katalog</a>
+    <div class="view-tabs" role="tablist" aria-label="Tampilan halaman koleksi">
+      <button type="button" id="tab-collections" class="view-tab active" role="tab" aria-selected="true" data-view-tab="collections">
+        Koleksi tersimpan
+      </button>
+      <button type="button" id="tab-ratings" class="view-tab" role="tab" aria-selected="false" data-view-tab="ratings">
+        Rating saya
+      </button>
     </div>
 
-    <p id="collection-status" class="status-line" aria-live="polite">Memuat koleksi...</p>
-    <div id="collection-grid" class="media-grid" aria-live="polite"></div>
+    <section id="panel-collections" role="tabpanel" aria-labelledby="tab-collections">
+      <div class="catalog-toolbar" role="region" aria-label="Filter koleksi">
+        <div class="filter-bar" role="tablist" aria-label="Filter kategori koleksi">
+          <button type="button" class="filter-pill active" data-col-jenis="Semua">Semua</button>
+          <button type="button" class="filter-pill" data-col-jenis="Film">Film</button>
+          <button type="button" class="filter-pill" data-col-jenis="Anime">Anime</button>
+          <button type="button" class="filter-pill" data-col-jenis="Drama">Drama</button>
+          <button type="button" class="filter-pill" data-col-jenis="Manga">Manga</button>
+          <button type="button" class="filter-pill" data-col-jenis="Light Novel">Light Novel</button>
+        </div>
+        <a href="index.html" class="btn btn-secondary">Jelajahi katalog</a>
+      </div>
+
+      <p id="collection-status" class="status-line" aria-live="polite">Memuat koleksi...</p>
+      <div id="collection-grid" class="media-grid" aria-live="polite"></div>
+    </section>
+
+    <section id="panel-ratings" class="hidden" role="tabpanel" aria-labelledby="tab-ratings">
+      <div class="catalog-toolbar" role="region" aria-label="Kontrol riwayat rating">
+        <p id="ratings-status" class="status-line" style="margin:0;" aria-live="polite">Memuat daftar rating...</p>
+        <a href="index.html" class="btn btn-secondary">Beri rating di katalog</a>
+      </div>
+      <div id="my-ratings-list" class="studio-list" aria-live="polite"></div>
+    </section>
   </main>
 
   <nav class="mobile-bottom-nav" aria-label="Navigasi mobile">

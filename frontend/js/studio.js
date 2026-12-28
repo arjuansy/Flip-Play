@@ -86,7 +86,6 @@ function populateEditForm(item) {
   form.querySelector('[name="jenis"]').value = item.jenis || 'Film';
   form.querySelector('[name="genre"]').value = item.genre || '';
   form.querySelector('[name="tahun"]').value = item.tahun || '';
-  form.querySelector('[name="rating"]').value = item.rating ?? '';
   form.querySelector('[name="status_rilis"]').value = item.status_rilis || 'Completed';
   form.querySelector('[name="studio_author"]').value = item.studio_author || '';
   form.querySelector('[name="format_info"]').value = item.format_info || '';
@@ -148,7 +147,6 @@ function renderStudioList(items) {
       const coverUrl = safeMediaUrl(item.cover_url || item.file_url);
       const primaryMeta = [item.jenis || 'Media', item.genre || 'Umum', item.tahun || '-'];
       const extraMeta = [
-        item.rating != null ? `★ ${Number(item.rating).toFixed(1)}` : null,
         item.status_rilis || null,
         item.format_info || null,
         item.studio_author || null,

@@ -1,6 +1,6 @@
 # FlipPlay — Platform Katalog Media Digital (Praktikum Pemrograman Web Modul 1–6)
 
-**FlipPlay** adalah aplikasi web katalog media digital lintas kategori (**Film, Anime, Drama, Manga, dan Light Novel**) yang dibangun menggunakan **Laravel 12 REST API** di sisi backend dan **Vanilla JavaScript (ES Modules)** di sisi frontend. Proyek ini mengintegrasikan autentikasi **JWT**, kontrol akses berbasis peran (**RBAC**), manajemen koleksi pribadi (**Modul 4**), unggah poster cover melalui `FormData` (**Creator Studio**), serta dokumentasi API dan pengujian otomatis PHPUnit.
+**FlipPlay** adalah aplikasi web katalog media digital lintas kategori (**Film, Anime, Drama, Manga, dan Light Novel**) yang dibangun menggunakan **Laravel 12 REST API** di sisi backend dan **Vanilla JavaScript (ES Modules)** di sisi frontend. Proyek ini mengintegrasikan autentikasi **JWT**, kontrol akses berbasis peran (**RBAC**), **CRUD Rating Media** (skala bilangan bulat `1–5` khusus pemilik), manajemen koleksi pribadi (**Modul 4**), unggah poster cover melalui `FormData` (**Creator Studio**), serta dokumentasi API dan pengujian otomatis PHPUnit.
 
 ## Daftar Fitur & Cara Penggunaan
 
@@ -9,23 +9,35 @@
 - **Cara penggunaan**:
   1. Buka `http://127.0.0.1:5500/frontend/index.html`.
   2. Ketik judul/genre pada kolom pencarian atau klik pill kategori/aura untuk menyaring katalog.
-  3. Klik poster mana saja untuk membuka modal detail berisi sinopsis, rating, studio/penulis, format/durasi, status rilis, dan tautan URL cover.
+  3. Klik poster mana saja untuk membuka modal detail berisi sinopsis, studio/penulis, format/durasi, status rilis, dan tautan URL cover.
 
-### 2. Autentikasi JWT & RBAC (`frontend/register.html`, `frontend/login.html`)
+### 2. Rating Media Pengguna — Create, Read, Update, Delete (`frontend/index.html` & `frontend/koleksi.html`)
+- **Aturan Bisnis & Teknis**:
+  - Nilai rating hanya menerima **bilangan bulat `1–5`**: `1` (*Sangat Buruk*), `2` (*Buruk*), `3` (*Cukup*), `4` (*Baik*), dan `5` (*Sangat Baik*). Input di luar ketentuan (`< 1`, `> 5`, desimal, non-angka) ditolak `422`.
+  - Setiap pengguna hanya boleh memberikan **satu rating per media** (`unique(user_id, media_id)` di tabel `media_ratings`, duplikat ditolak `409`).
+  - Identitas pengguna diambil otomatis dari token JWT (`auth:api`), dan pengguna **hanya dapat melihat, mengubah, serta menghapus rating miliknya sendiri** (`403` jika mencoba mengakses rating milik pengguna lain).
+  - Tidak ada perhitungan rata-rata, statistik, maupun peringkat media.
+- **Cara penggunaan**:
+  1. Login menggunakan akun `user`, `creator`, atau `admin`.
+  2. Klik poster media mana saja di katalog (`index.html`) untuk membuka modal detail, lalu gulir ke bagian **Rating saya**.
+  3. Pilih nilai **1–5** (*Sangat Buruk* hingga *Sangat Baik*), tulis ulasan opsional, lalu klik **Kirim rating**.
+  4. Untuk mengubah atau menghapus rating, buka kembali modal detail media tersebut lalu klik **Perbarui rating** / **Hapus rating**, atau buka menu **Koleksi saya → tab Rating saya** (`koleksi.html`) untuk melihat, mengubah, dan menghapus daftar rating milikmu.
+
+### 3. Autentikasi JWT & RBAC (`frontend/register.html`, `frontend/login.html`)
 - **Fitur**: Registrasi akun baru (`role` otomatis dikunci ke `user` di server untuk mencegah *role escalation*), login berbasis token JWT yang disimpan di `localStorage`, *rate limiting* (`10 request/menit`), penanganan otomatis token kedaluwarsa (`401`), dan logout yang menonaktifkan token di server.
 - **Cara penggunaan**:
   1. Klik **Daftar** untuk membuat akun baru (`role: user`), atau klik **Masuk** untuk login menggunakan akun demo.
-  2. Setelah login, nama dan badge role tampil di navbar, dan sesi tersimpan di **DevTools → Application → Local Storage** (`token`, `userRole`, `userName`, `userEmail`).
+  2. Setelah login, nama dan badge role tampil di navbar, dan sesi tersimpan di **DevTools → Application → Local Storage** (`token`, `userId`, `userRole`, `userName`, `userEmail`).
   3. Klik **Keluar** untuk memanggil `POST /api/auth/logout` dan menghapus seluruh sesi di browser.
 
-### 3. Koleksi Pribadi — Relasi Many-to-Many Modul 4 (`frontend/koleksi.html`)
-- **Fitur**: Menyimpan dan menghapus judul favorit ke tabel pivot `media_pengguna` melalui endpoint terproteksi JWT (`/api/koleksi`), lengkap dengan filter kategori dan ringkasan jumlah tersimpan.
+### 4. Koleksi Pribadi — Relasi Many-to-Many Modul 4 (`frontend/koleksi.html`)
+- **Fitur**: Menyimpan dan menghapus judul favorit ke tabel pivot `media_pengguna` melalui endpoint terproteksi JWT (`/api/koleksi`), lengkap dengan filter kategori dan tab **Rating saya**.
 - **Cara penggunaan**:
   1. Login sebagai `user`, `creator`, atau `admin`.
   2. Buka modal detail konten di katalog utama, lalu klik **Simpan ke koleksi**.
-  3. Buka menu **Koleksi saya** di navbar untuk melihat daftar tersimpan, memfilter per kategori, atau menghapus item dari koleksi.
+  3. Buka menu **Koleksi saya** di navbar untuk melihat daftar tersimpan, memfilter per kategori, menghapus item dari koleksi, atau beralih ke tab **Rating saya**.
 
-### 4. Creator Studio — CRUD Media & Upload Cover (`frontend/creator-studio.html`)
+### 5. Creator Studio — CRUD Media & Upload Cover (`frontend/creator-studio.html`)
 - **Fitur**: Dashboard khusus role `creator` dan `admin` untuk menambah, mengedit, dan menghapus konten beserta unggah gambar poster (`JPG/JPEG/PNG/WEBP`, maks. 2 MB) ke `storage/app/public/covers/`. Dilindungi 3 lapis: menu tersembunyi bagi `user`, *Route Guard* + verifikasi ulang `/api/auth/me` di frontend, serta `RoleMiddleware` (`403`) + cek kepemilikan `creator_id` di backend.
 - **Cara penggunaan**:
   1. Login menggunakan akun `creator@flipplay.test` (`password123`).
@@ -33,7 +45,7 @@
   3. Isi form konten dan pilih file poster cover, lalu klik **Publikasikan konten** (validasi `422` otomatis tampil per kolom jika input belum valid).
   4. Gunakan tombol **Edit** (mengirim `POST` + `_method=PATCH` dengan `FormData`) atau **Hapus** (dengan modal konfirmasi) pada daftar konten di sisi kanan.
 
-### 5. Tema Dark & Light Mode + Responsif Mobile
+### 6. Tema Dark & Light Mode + Responsif Mobile
 - **Fitur**: Pergantian tema gelap/terang berbasis 3 lapis *design tokens* CSS dan navigasi bawah khusus layar mobile.
 - **Cara penggunaan**: Klik ikon matahari/tema di pojok kanan navbar (atau tab **Tema** pada navigasi mobile).
 
@@ -41,9 +53,9 @@
 
 | Role | Nama | Email | Password | Hak Akses |
 | --- | --- | --- | --- | --- |
-| `user` | Raka Pratama | `user@flipplay.test` | `password123` | Katalog utama + **Koleksi saya**; menu Creator Studio disembunyikan & akses langsung ditolak (`Route Guard` + `403`). |
-| `creator` | FlipPlay Official | `creator@flipplay.test` | `password123` | Katalog + **Koleksi saya** + akses **Creator Studio** (tambah konten, upload cover, edit/hapus konten milik sendiri). |
-| `admin` | Admin FlipPlay | `admin@flipplay.test` | `password123` | Akses penuh katalog, koleksi, dan seluruh konten di Creator Studio. |
+| `user` | Raka Pratama | `user@flipplay.test` | `password123` | Katalog utama, **CRUD Rating Media (1–5)**, & **Koleksi saya**; menu Creator Studio disembunyikan & akses langsung ditolak (`Route Guard` + `403`). |
+| `creator` | FlipPlay Official | `creator@flipplay.test` | `password123` | Katalog, **CRUD Rating Media (1–5)**, **Koleksi saya**, & akses **Creator Studio** (tambah konten, upload cover, edit/hapus konten milik sendiri). |
+| `admin` | Admin FlipPlay | `admin@flipplay.test` | `password123` | Akses penuh katalog, rating, koleksi, dan seluruh konten di Creator Studio. |
 
 ## Teknologi yang Digunakan
 
@@ -111,28 +123,28 @@
 ```text
 Flip-Play/
 ├── app/Http/
-│   ├── Controllers/          # AuthController, MediaController, PenggunaController, PeminjamanController
+│   ├── Controllers/          # AuthController, MediaController, MediaRatingController, PenggunaController, PeminjamanController
 │   ├── Middleware/           # RoleMiddleware (RBAC creator/admin)
-│   ├── Requests/             # RegisterRequest, LoginRequest, StoreMediaRequest, dll.
-│   └── Resources/            # MediaResource (cover_url), PenggunaResource, PeminjamanResource
-├── app/Models/               # User (JWTSubject), Media, Pengguna, Peminjaman
+│   ├── Requests/             # RegisterRequest, LoginRequest, StoreMediaRequest, StoreMediaRatingRequest, dll.
+│   └── Resources/            # MediaResource, MediaRatingResource, PenggunaResource, PeminjamanResource
+├── app/Models/               # User (JWTSubject), Media, MediaRating, Pengguna, Peminjaman
 ├── bootstrap/app.php         # Registrasi rute API, alias middleware 'role', respon 401 JSON
 ├── config/                   # auth.php (driver jwt), cors.php (allowed_origins)
 ├── database/
-│   ├── migrations/           # Skema users, media, penggunas, media_pengguna, peminjaman
+│   ├── migrations/           # Skema users, media, media_ratings, penggunas, media_pengguna, peminjaman
 │   └── seeders/              # DatabaseSeeder (3 akun + 25 media) & assets/covers/
 ├── docs/
 │   └── FlipPlay_Modul6.postman_collection.json
 ├── frontend/
-│   ├── index.html            # Katalog utama, 3D Deck, Spotlight, pencarian & filter
-│   ├── koleksi.html          # Halaman Koleksi Saya (Modul 4)
+│   ├── index.html            # Katalog utama, 3D Deck, Spotlight, modal detail & CRUD Rating media (1-5)
+│   ├── koleksi.html          # Halaman Koleksi Saya & tab Rating Saya (ubah/hapus rating milik sendiri)
 │   ├── creator-studio.html   # Creator Studio (CRUD + Upload FormData)
 │   ├── login.html            # Halaman Login
 │   ├── register.html         # Halaman Registrasi (role terkunci ke user)
 │   ├── css/                  # design-tokens.css & styles.css
 │   └── js/                   # config.js, api.js, auth.js, ui.js, home.js, collection.js, studio.js
 ├── routes/api.php            # Definisi endpoint REST API + throttle + auth:api + role
-├── tests/Feature/            # FlipPlayAuthAndCreatorTest & FlipPlayLoanTest
+├── tests/Feature/            # FlipPlayAuthAndCreatorTest, FlipPlayRatingTest, FlipPlayLoanTest
 ├── API.md                    # Dokumentasi lengkap seluruh endpoint API
 └── README.md                 # Panduan proyek ini
 ```

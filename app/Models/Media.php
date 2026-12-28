@@ -44,4 +44,9 @@ class Media extends Model
     {
         return $this->hasMany(Peminjaman::class);
     }
+
+    public function ratings(): HasMany
+    {
+        return $this->hasMany(MediaRating::class);
+    }
 }

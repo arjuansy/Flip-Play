@@ -16,8 +16,16 @@ Header standar untuk request JSON:
 | `POST` | `/api/auth/login` | Tidak *(rate-limited `10/menit`)* | Publik | Autentikasi email & password; mengembalikan token JWT flat (`message`, `user`, `token`). |
 | `GET` | `/api/auth/me` | Ya (Bearer) | Semua role terautentikasi | Mengambil profil pengguna yang sedang aktif berdasarkan token JWT. |
 | `POST` | `/api/auth/logout` | Ya (Bearer) | Semua role terautentikasi | Mengakhiri sesi login dan meng-invalidate token JWT di server. |
-| `GET` | `/api/media` | Tidak | Publik | Menampilkan katalog konten FlipPlay dengan pagination terukur (`?page=1&per_page=9`, maks 50), pencarian (`?search=...`), dan filter jenis (`?jenis=Film\|Anime\|Drama\|Manga\|Light Novel`) tanpa mengekspos email creator. |
+| `GET` | `/api/media` | Tidak | Publik | Menampilkan katalog konten FlipPlay dengan pagination terukur (`?page=1&per_page=10`, maks 50), pencarian (`?search=...`), dan filter jenis (`?jenis=Film\|Anime\|Drama\|Manga\|Light Novel`) tanpa mengekspos email creator. |
 | `GET` | `/api/media/{media}` | Tidak | Publik | Menampilkan detail satu konten FlipPlay beserta metadata (`rating`, `status_rilis`, `studio_author`, `format_info`), URL cover (`cover_url`, `file_url`), dan nama/role creator (tanpa email). |
+| `GET` | `/api/ratings` | Ya (Bearer) | Semua role terautentikasi *(pemilik)* | Menampilkan daftar seluruh rating yang pernah diberikan oleh pengguna yang sedang login (hanya milik sendiri, tanpa rata-rata/statistik). |
+| `GET` | `/api/ratings/{rating}` | Ya (Bearer) | Semua role terautentikasi *(pemilik)* | Menampilkan detail satu rating milik pengguna aktif (`403` jika bukan pemilik). |
+| `GET` | `/api/media/{media}/ratings` | Ya (Bearer) | Semua role terautentikasi *(pemilik)* | Menampilkan rating milik pengguna aktif pada satu media (tidak menampilkan rating pengguna lain). |
+| `POST` | `/api/media/{media}/ratings` | Ya (Bearer) | Semua role terautentikasi | Memberikan rating baru bilangan bulat `1–5` (`1: Sangat Buruk`, `2: Buruk`, `3: Cukup`, `4: Baik`, `5: Sangat Baik`) + `review` opsional (`201`, `422` jika di luar 1–5/bukan bilangan bulat, `409` jika duplikat untuk kombinasi user & media yang sama). |
+| `PATCH` | `/api/media/{media}/ratings` | Ya (Bearer) | Semua role terautentikasi *(pemilik)* | Mengubah nilai rating (`1–5`) & ulasan milik pengguna aktif pada suatu media (`200`, atau `404` jika belum pernah memberi rating). |
+| `DELETE` | `/api/media/{media}/ratings` | Ya (Bearer) | Semua role terautentikasi *(pemilik)* | Menghapus rating milik pengguna aktif pada suatu media (`200`, atau `404` jika tidak ditemukan). |
+| `PATCH` | `/api/ratings/{rating}` | Ya (Bearer) | Semua role terautentikasi *(pemilik)* | Mengubah rating berdasarkan ID rating (`200`, atau `403` jika bukan milik pengguna aktif). |
+| `DELETE` | `/api/ratings/{rating}` | Ya (Bearer) | Semua role terautentikasi *(pemilik)* | Menghapus rating berdasarkan ID rating (`200`, atau `403` jika bukan milik pengguna aktif). |
 | `POST` | `/api/media` | Ya (Bearer) | `creator`, `admin` | Menambahkan konten FlipPlay baru di Creator Studio; mendukung upload file cover gambar via `FormData` (`cover`). |
 | `PATCH` *(atau `POST` + `_method=PATCH`)* | `/api/media/{media}` | Ya (Bearer) | `creator` *(pemilik)*, `admin` | Mengubah metadata konten milik sendiri dan/atau mengganti file cover (gunakan `POST` + `_method=PATCH` saat mengirim `FormData`). |
 | `DELETE` | `/api/media/{media}` | Ya (Bearer) | `creator` *(pemilik)*, `admin` | Menghapus konten FlipPlay milik sendiri beserta file cover di storage (ditolak `403` jika bukan pemilik dan `409` jika memiliki riwayat peminjaman). |
@@ -71,7 +79,37 @@ Header standar untuk request JSON:
 }
 ```
 
-### 3. `POST /api/media` (Upload Cover dengan `FormData`)
+### 3. `POST /api/media/{media}/ratings` (Memberikan Rating Media Skala 1–5)
+> Identitas pengguna diambil otomatis dari token JWT (`auth('api')->user()`). Skala nilai hanya bilangan bulat `1–5` (`1 = Sangat Buruk`, `2 = Buruk`, `3 = Cukup`, `4 = Baik`, `5 = Sangat Baik`). Setiap pengguna hanya boleh memberikan 1 rating untuk 1 media.
+
+**Request (JSON + Header `Authorization: Bearer <token>`):**
+```json
+{
+  "score": 5,
+  "review": "Visual dan alurnya sangat berkesan."
+}
+```
+**Response (`201 Created`):**
+```json
+{
+  "message": "Rating berhasil disimpan.",
+  "data": {
+    "id": 1,
+    "media_id": 1,
+    "user_id": 1,
+    "score": 5,
+    "score_label": "Sangat Baik",
+    "review": "Visual dan alurnya sangat berkesan.",
+    "user": {
+      "id": 1,
+      "name": "Raka Pratama",
+      "role": "user"
+    }
+  }
+}
+```
+
+### 4. `POST /api/media` (Upload Cover dengan `FormData`)
 **Request (`multipart/form-data` + Header `Authorization: Bearer <token>`):**
 - `judul`: `Nebula Horizon` *(wajib, unik)*
 - `jenis`: `Film` *(wajib, salah satu dari: `Film`, `Anime`, `Drama`, `Manga`, `Light Novel`)*
@@ -84,36 +122,7 @@ Header standar untuk request JSON:
 - `deskripsi`: `Karya orisinal FlipPlay Creator Studio.` *(opsional)*
 - `cover`: *(File gambar JPG/PNG/WEBP, maks. 2 MB)*
 
-**Response (`201 Created`):**
-```json
-{
-  "data": {
-    "id": 7,
-    "judul": "Nebula Horizon",
-    "jenis": "Film",
-    "genre": "Sci-Fi",
-    "tahun": 2026,
-    "rating": 8.9,
-    "status_rilis": "Completed",
-    "studio_author": "FlipPlay Studio",
-    "format_info": "142 Menit",
-    "deskripsi": "Karya orisinal FlipPlay Creator Studio.",
-    "is_available": true,
-    "cover_path": "covers/abc123.jpg",
-    "cover_url": "http://127.0.0.1:8000/storage/covers/abc123.jpg",
-    "file_url": "http://127.0.0.1:8000/storage/covers/abc123.jpg",
-    "creator_id": 2,
-    "creator": {
-      "id": 2,
-      "name": "FlipPlay Official",
-      "email": "creator@flipplay.test",
-      "role": "creator"
-    }
-  }
-}
-```
-
-### 4. `POST /api/media/{media}` dengan Method Spoofing (`_method=PATCH`)
+### 5. `POST /api/media/{media}` dengan Method Spoofing (`_method=PATCH`)
 Karena PHP tidak mem-parsing `multipart/form-data` pada request HTTP `PATCH`, frontend mengirim request `POST` dengan field `_method=PATCH` di dalam `FormData`. Field `cover` bersifat opsional; jika tidak dikirim, file cover lama tetap dipertahankan.
 
 ---
@@ -122,10 +131,10 @@ Karena PHP tidak mem-parsing `multipart/form-data` pada request HTTP `PATCH`, fr
 
 | Kode Status | Arti | Contoh Kondisi di FlipPlay |
 | --- | --- | --- |
-| `200 OK` | Permintaan berhasil | Login, ambil katalog, update konten, hapus konten, logout. |
-| `201 Created` | Resource baru berhasil dibuat | Registrasi akun baru, tambah konten Creator Studio, buat peminjaman. |
-| `401 Unauthorized` | Token tidak ada, tidak valid, atau kedaluwarsa | Akses `/api/auth/me` atau `POST /api/media` tanpa token valid; frontend otomatis mengalihkan ke `login.html`. |
-| `403 Forbidden` | Role tidak memiliki hak akses | Akun ber-role `user` mengirim request ke `POST/PATCH/DELETE /api/media`. |
-| `404 Not Found` | Resource tidak ditemukan | Mengakses `/api/media/999999`. |
-| `409 Conflict` | Konflik status data | Menghapus media yang masih memiliki riwayat peminjaman, atau meminjam media yang sedang dipinjam. |
-| `422 Unprocessable Content` | Validasi input gagal | Judul kosong/duplikat, jenis tidak valid, rating di luar 0–10, email sudah terdaftar, atau format file cover bukan gambar. |
+| `200 OK` | Permintaan berhasil | Login, ambil katalog/rating milik sendiri, update konten/rating, hapus konten/rating, logout. |
+| `201 Created` | Resource baru berhasil dibuat | Registrasi akun baru, tambah konten Creator Studio, simpan koleksi, beri rating baru. |
+| `401 Unauthorized` | Token tidak ada, tidak valid, atau kedaluwarsa | Akses `/api/auth/me`, `/api/ratings`, atau `/api/media/{media}/ratings` tanpa token JWT valid. |
+| `403 Forbidden` | Tidak memiliki hak akses / bukan pemilik | Akun `user` mengakses Creator Studio, atau user mencoba melihat/mengubah/menghapus rating milik user lain. |
+| `404 Not Found` | Resource tidak ditemukan | Mengakses `/api/media/999999` atau mengubah/menghapus rating yang belum ada. |
+| `409 Conflict` | Konflik status data | User mengirim `POST` rating duplikat untuk kombinasi pengguna dan media yang sama, atau menghapus media dengan riwayat peminjaman. |
+| `422 Unprocessable Content` | Validasi input gagal | Nilai rating bukan bilangan bulat `1–5` (misalnya `0`, `6`, `3.5`, string), ulasan > 500 karakter, judul kosong/duplikat, atau format file cover bukan gambar. |

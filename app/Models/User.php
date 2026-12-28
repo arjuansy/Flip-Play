@@ -64,4 +64,9 @@ class User extends Authenticatable implements JWTSubject
     {
         return $this->hasMany(Media::class, 'creator_id');
     }
+
+    public function ratings(): HasMany
+    {
+        return $this->hasMany(MediaRating::class);
+    }
 }

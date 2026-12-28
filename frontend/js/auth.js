@@ -4,13 +4,14 @@ import { escapeHtml, initTheme, toggleTheme } from './ui.js';
 
 export function getAuthState() {
   const token = localStorage.getItem('token');
+  const id = localStorage.getItem('userId') ? Number(localStorage.getItem('userId')) : null;
   const role = localStorage.getItem('userRole') || '';
   const name = localStorage.getItem('userName') || '';
   const email = localStorage.getItem('userEmail') || '';
   const isAuthenticated = Boolean(token);
   const isCreator = isAuthenticated && (role === 'creator' || role === 'admin');
 
-  return { token, role, name, email, isAuthenticated, isCreator };
+  return { token, id, role, name, email, isAuthenticated, isCreator };
 }
 
 export function saveAuthSession(result) {
@@ -18,6 +19,9 @@ export function saveAuthSession(result) {
     localStorage.setItem('token', result.token);
   }
   if (result?.user) {
+    if (result.user.id != null) {
+      localStorage.setItem('userId', String(result.user.id));
+    }
     localStorage.setItem('userRole', result.user.role || 'user');
     localStorage.setItem('userName', result.user.name || '');
     localStorage.setItem('userEmail', result.user.email || '');
@@ -26,6 +30,7 @@ export function saveAuthSession(result) {
 
 export function clearAuthSession() {
   localStorage.removeItem('token');
+  localStorage.removeItem('userId');
   localStorage.removeItem('userRole');
   localStorage.removeItem('userName');
   localStorage.removeItem('userEmail');
@@ -106,6 +111,9 @@ export async function register({ name, email, password }) {
 export async function getProfile() {
   const result = await apiFetch('/auth/me');
   if (result?.user) {
+    if (result.user.id != null) {
+      localStorage.setItem('userId', String(result.user.id));
+    }
     localStorage.setItem('userRole', result.user.role || 'user');
     localStorage.setItem('userName', result.user.name || '');
     localStorage.setItem('userEmail', result.user.email || '');
@@ -131,9 +139,8 @@ export async function logout() {
 }
 
 /**
- * Route Guard untuk halaman Creator Studio:
+ * Route Guard untuk halaman Koleksi & Rating Saya:
  * - Belum login -> redirect ke login.html dengan pesan jelas
- * - Role user -> redirect ke login.html dengan pesan akses terbatas creator/admin
  */
 export function guardAuthRoute() {
   const { isAuthenticated } = getAuthState();
@@ -141,7 +148,7 @@ export function guardAuthRoute() {
   if (!isAuthenticated) {
     sessionStorage.setItem(
       'flipplay_auth_notice',
-      'Silakan login terlebih dahulu untuk membuka koleksi pribadimu.'
+      'Silakan login terlebih dahulu untuk membuka koleksi dan rating pribadimu.'
     );
     sessionStorage.setItem('flipplay_auth_notice_type', 'warning');
     window.location.replace('login.html?reason=unauthenticated');
@@ -151,6 +158,11 @@ export function guardAuthRoute() {
   return true;
 }
 
+/**
+ * Route Guard untuk halaman Creator Studio:
+ * - Belum login -> redirect ke login.html dengan pesan jelas
+ * - Role user -> redirect ke login.html dengan pesan akses terbatas creator/admin
+ */
 export function guardCreatorRoute() {
   const { isAuthenticated, isCreator, role } = getAuthState();
 

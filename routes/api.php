@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\MediaController;
+use App\Http\Controllers\MediaRatingController;
 use App\Http\Controllers\PeminjamanController;
 use App\Http\Controllers\PenggunaController;
 use Illuminate\Support\Facades\Route;
@@ -30,12 +31,25 @@ Route::middleware(['auth:api', 'role:creator,admin'])->group(function () {
     Route::delete('media/{media}', [MediaController::class, 'destroy']);
 });
 
-// === Koleksi Pribadi & Endpoint Modul 4 (Dilindungi JWT) ===
+// === Rating Media (Khusus Pemilik Terautentikasi), Koleksi Pribadi, & Endpoint Modul 4 ===
 Route::middleware('auth:api')->group(function () {
+    // CRUD Rating Media milik pengguna aktif (skala 1-5, tanpa statistik/rata-rata)
+    Route::get('ratings', [MediaRatingController::class, 'myRatings']);
+    Route::get('ratings/{rating}', [MediaRatingController::class, 'show']);
+    Route::patch('ratings/{rating}', [MediaRatingController::class, 'updateById']);
+    Route::delete('ratings/{rating}', [MediaRatingController::class, 'destroyById']);
+
+    Route::get('media/{media}/ratings', [MediaRatingController::class, 'indexByMedia']);
+    Route::post('media/{media}/ratings', [MediaRatingController::class, 'store']);
+    Route::patch('media/{media}/ratings', [MediaRatingController::class, 'update']);
+    Route::delete('media/{media}/ratings', [MediaRatingController::class, 'destroy']);
+
+    // Koleksi Pribadi
     Route::get('koleksi', [PenggunaController::class, 'myCollection']);
     Route::post('koleksi/{media}', [PenggunaController::class, 'attachMine']);
     Route::delete('koleksi/{media}', [PenggunaController::class, 'detachMine']);
 
+    // Modul 4 Legacy Endpoints
     Route::get('penggunas', [PenggunaController::class, 'index']);
     Route::post('penggunas', [PenggunaController::class, 'store']);
     Route::get('penggunas/{pengguna}', [PenggunaController::class, 'show']);
